@@ -184,10 +184,10 @@ main,.replay-detail{min-width:0}
 .rack::before,.rack::after {content:"";position:absolute;left:0;right:0;bottom:0;pointer-events:none}
 .rack::before{
   height:40%;z-index:-1;
-  background:linear-gradient(to bottom,#b5895d33,#98683c66),url('maple.webp') 25% 55% / 320px auto;
+  background:#ae504a;
 }
 .rack::after{
-  height:5px;background:linear-gradient(to bottom,#bc7864 0 1px,#9e5348 1px 4px,#83483f 4px);
+  height:5px;background:linear-gradient(to bottom,#c26760 0 1px,#a04540 1px 4px,#893c38 4px);
 }
 .rack .tile-face{flex:0 1 var(--loose-tile,29px);min-width:0;aspect-ratio:1;height:auto}
 .rack.empty-rack{padding:0;margin:4px 0;color:var(--muted)}
