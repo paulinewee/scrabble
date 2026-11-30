@@ -202,3 +202,14 @@ main,.replay-detail{min-width:0}
 #details dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;max-width:54ch;margin:8px 0 14px}
 #details dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 #details a{color:inherit}
+
+#run-inspector {position:fixed;inset:0 0 0 auto;margin:0;width:min(420px,100%);max-width:100%;height:100dvh;max-height:100dvh;padding:22px 24px;overflow-y:auto;border:0;background:#fcfcfa;color:inherit;font:inherit}
+#run-inspector::backdrop{background:#23312533}
+.drawer-header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+#close-inspector{background:#e8ece6}
+#run-inspector h3,#details h4{font:600 1em/1.45 Helvetica,Arial,sans-serif;margin:18px 0 6px}
+#run-inspector .text-link{display:block;text-align:left}
+#run-inspector a{color:inherit}
+#run-inspector .technical-facts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+#run-inspector dd{margin:0;text-align:right;max-width:20ch;font-variant-numeric:tabular-nums}
+#details th button,#standings th button {padding:1px 0;text-align:left;font-weight:inherit}

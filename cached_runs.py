@@ -30,12 +30,31 @@ def finished_boards():
             entries.append(dict(run="local-greedy-open", model="local/greedy", spec="solo-scrabble-open-full-bag-v1", **position))
     return entries
 
+@lru_cache(maxsize=512)
+def recorded_usage(folder, moves_version, conversation_version):
+    replay = json.loads((folder/"moves.json").read_bytes())
+    calls = json.loads((folder/"conversation.json").read_bytes())["calls"]
+    pairs = replay.get("usage")
+    if pairs is None:
+        pairs = [call.get("usage") for call in calls]
+    def total(column):
+        if not pairs or any(not p or p[column] is None for p in pairs):
+            return None
+        return sum(pair[column] for pair in pairs)
+    return dict(input=total(0), output=total(1), replies=len(calls),
+                finish=calls[-1].get("finish") if calls else None, link=replay.get("link"))
+
 def viewer_runs():
     runs=read_index()
     settings_file=ROOT/"results"/"run-settings.json"
     settings=json.loads(settings_file.read_bytes()) if settings_file.exists() else {}
     for run in runs:
         run["limits"]=settings.get(run["run_id"],{})
+        if run.get("trajectory_id"):
+            folder = ROOT/"results"/run["trajectory_id"]
+            moves, conversation = folder/"moves.json", folder/"conversation.json"
+            if moves.exists() and conversation.exists():
+                run["usage"] = recorded_usage(folder, moves.stat().st_mtime_ns, conversation.stat().st_mtime_ns)
     ref=ROOT/"results"/"greedy-reference.json"
     if ref.exists():
         control=json.loads(ref.read_text())

@@ -169,20 +169,21 @@ function standings(key){
       if(peer.average!==peers[index-1]?.average)rank=index+1;
       tr.append(el('td',peer.average==null?'—':rank));
     }
-    tr.append(el('th',shortModel(peer)));
+    const nameCell=el('th'),playerButton=el('button',shortModel(peer));
+    playerButton.onclick=()=>openInspector(key,peer);nameCell.append(playerButton);tr.append(nameCell);
     if(key==='ranked'){
       const earlier=runs.find(r=>experimentKey(r)==='open' && !isRetry(r) && r.model===peer.model);
       const prior=earlier?.members?.find(m=>m.bag===1);
       const td=el('td');
-      if(prior){const previous=el('button',prior.ending==='ENV_DONE'?prior.points:'Stopped early');previous.onclick=()=>select(earlier,1);td.append(previous);}
+      if(prior){const previous=el('button',prior.ending==='ENV_DONE'?prior.points:'Stopped early');previous.onclick=()=>openInspector('open',earlier,prior);td.append(previous);}
       tr.append(td);
     }
     for(let i=1;i<=gameCount(key);i++){
       const m=(peer.members||peer.games||[]).find(m=>m.bag===i),td=el('td');
       const caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
-      const b=el('button',String(caption)+(m?.retry?'*':''));b.disabled=!m?.recorded;
+      const b=el('button',String(caption)+(m?.retry?'*':''));b.disabled=!m;
       b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption+(m?.retry?', retry':''));
-      b.onclick=()=>select(m?.owner||runs.find(r=>r.run_id===peer.run_id)||peer,i);td.append(b);tr.append(td);
+      b.onclick=()=>openInspector(key,m?.owner||peer,m);td.append(b);tr.append(td);
     }
     const member=peer.members?.[0];
     tr.append(el('td',(key==='ranked'?(member?.placed??member?.visible_tiles):peer.points)??'—'));
@@ -228,7 +229,7 @@ function standings(key){
   const scroll=el('div',undefined,'standings-scroll');
   scroll.append(table);
   const summary=el('section',undefined,'findings');
-  summary.append(el('h2','Findings'),findings,...notes,el('p','Select a game score to open its replay.'));
+  summary.append(el('h2','Findings'),findings,...notes,el('p','Select a player or score for technical details and the replay.'));
   container.replaceChildren(scroll);
   if(peers.some(peer=>peer.members?.some(game=>game.retry))){
     container.append(el('p','* This game was retried with the same tile order and a larger reply allowance.','legend'));
@@ -443,54 +444,110 @@ function board(row,previous) {
       {duration:360*pace,delay});
   }
 }
-function drawDetails(){
-  const panel=$('details');
-  panel.replaceChildren(el('h2',runName(active)));
-  if(active.local){panel.append(el('p','The greedy player searches the word list locally. It makes zero model calls and uses zero tokens.'));return;}
-  const batches=active.members?active.members.map(member=>[member.bag,data.byBag?.[member.bag]]):[[null,data]];
-  const stats=batches.map(([bag,trace])=>{
-    const calls=trace?.conversations||[], pairs=trace?.usage||calls.map(call=>call.usage);
-    const total=index=>pairs.length&&pairs.every(pair=>Number.isFinite(pair?.[index]))?pairs.reduce((n,pair)=>n+pair[index],0):null;
-    const reason=trace?.summary?.end_condition,ending=trace?.ending;
-    const cut=calls.at(-1)?.finish;
-    let status='In progress';
-    if(ending==='ENV_DONE')status=reason==='all 100 tiles placed'?'Used all 100 tiles':reason?.includes('scoreless')?'Six turns without scoring':'Finished';
-    else if(reason==='model-token budget')status='Reached the game’s token allowance';
-    else if(['length','max_tokens'].includes(cut)||reason==='reply cut off before a complete move')status='Reached the reply length limit';
-    else if(ending)status='Stopped early ('+ending.toLowerCase().replaceAll('_',' ')+')';
-    const gameNumbers=new Set((trace?.turns||[]).map(t=>t.game));
-    const label=bag?'Game '+bag:gameNumbers.size>1?'Games 1–'+Math.max(...gameNumbers):'Recorded attempt';
-    return {label,input:total(0),output:total(1),calls:calls.length,link:trace?.link,status};
-  });
-  panel.append(el('p','These figures cover this player’s selected attempt. A token is a small piece of text. Input counts what the model read, including the board and instructions each time. Output counts what it generated, including any reasoning the provider counted.'),
-    el('h3','Recorded usage'));
-  const fmt=n=>Number.isFinite(n)?n.toLocaleString():'Unavailable';
-  if(stats.length&&stats.every(row=>Number.isFinite(row.input)&&Number.isFinite(row.output))){
-    const sum=key=>stats.reduce((n,row)=>n+row[key],0);
-    panel.append(el('p',fmt(sum('input'))+' input tokens and '+fmt(sum('output'))+' output tokens across '+fmt(sum('calls'))+' recorded replies.'));
-  }else panel.append(el('p','The table shows the counts Trajectory has returned so far. Some games report usage only after they end.'));
-  const table=el('table'),head=el('tr'),scroll=el('div',undefined,'usage-scroll');
-  for(const label of ['Game','Replies','Input tokens','Output tokens','Outcome'])head.append(el('th',label));
-  table.append(head);
-  for(const r of stats){
-    const tr=el('tr'),cell=el('th');cell.scope='row';
-    if(r.link){const a=el('a',r.label);a.href=r.link;cell.append(a);}else cell.textContent=r.label;
-    tr.append(cell,el('td',fmt(r.calls)),el('td',fmt(r.input)),el('td',fmt(r.output)),el('td',r.status));table.append(tr);
-  }
-  scroll.append(table);panel.append(scroll,el('h3','Limits for this attempt'));
-  const opt=active.limits||{},rules=el('dl'),units=active.members?'per game':'for the whole recorded attempt';
-  const limit=(name,val)=>{rules.append(el('dt',name),el('dd',Number.isFinite(val)?fmt(val):val||'Not recorded'));};
-  limit('Output tokens per reply',opt.max_output_tokens_per_turn);
-  limit('Output tokens '+units,opt.max_output_tokens_per_trajectory);
-  const key=experimentKey(active);
-  const inputLimit=isRetry(active)||key==='ranked'||key==='catalog'?200000:key==='open'?300000:key==='permissive'?100000:null;
-  if(inputLimit)limit('Input tokens allowed by the game',inputLimit);
-  limit('Model calls '+units,opt.max_turns_per_trajectory);
-  if(opt.trajectory_timeout_seconds)limit('Time allowed '+units,(opt.trajectory_timeout_seconds/60)+' minutes');
-  if(opt.reasoning_effort)limit('Requested reasoning level',opt.reasoning_effort);
-  panel.append(rules,el('p','A single board turn can take several model replies when the game asks for a correction.'));
-  if(inputLimit)panel.append(el('p','Before asking for another move, the game checks that it can afford a full reply. It can stop with some of its allowance still unused.'));
+const countText=value=>Number.isFinite(value)?value.toLocaleString():'Unavailable';
+function measurements(entries){
+  const sum=field=>entries.length&&entries.every(entry=>Number.isFinite(entry.usage?.[field]))?
+    entries.reduce((v,entry)=>v+entry.usage[field],0):null;
+  return {input:sum('input'),output:sum('output'),replies:sum('replies')};
 }
+function experimentRecords(key){
+  return runs.filter(r=>experimentKey(r)===key&&!r.local).flatMap(r=>r.members||[r]);
+}
+function endingText(entry){
+  if(entry.ending==='ENV_DONE')return entry.end_condition==='all 100 tiles placed'?'Used all 100 tiles':
+    entry.end_condition?.includes('scoreless')?'Six turns without scoring':'Finished';
+  if(entry.end_condition==='model-token budget')return 'Reached the game’s token allowance';
+  if(['length','max_tokens'].includes(entry.usage?.finish)||entry.end_condition==='reply cut off before a complete move')return 'Reached the reply length limit';
+  if(entry.ending)return 'Stopped early ('+entry.ending.toLowerCase().replaceAll('_',' ')+')';
+  return staticSite?'In progress at last export':'In progress';
+}
+function facts(items){
+  const list=el('dl',undefined,'technical-facts');
+  for(const [key,value] of items)list.append(el('dt',key),el('dd',typeof value==='number'?countText(value):value??'Not recorded'));
+  return list;
+}
+function limitFacts(run){
+  const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
+  const input=isRetry(run)||['ranked','catalog'].includes(key)?200000:key==='open'?300000:key==='permissive'?100000:null;
+  return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
+    ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
+    ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
+}
+function drawDetails(){
+  const key=experimentKey(active),records=experimentRecords(key),panel=$('details');
+  const models=new Map();
+  for(const r of records){if(!models.has(r.model))models.set(r.model,[]);models.get(r.model).push(r);}
+  const counted=records.filter(r=>Number.isFinite(r.usage?.input)&&Number.isFinite(r.usage?.output));
+  const usage=measurements(counted);
+  panel.replaceChildren(el('h2','Experiment totals'),
+    el('p',models.size+' '+(models.size===1?'model':'models')+' took part. These totals include completed games and interrupted attempts.'+
+      (records.some(isRetry)?' They include both original attempts and retries.':'')),
+    facts([['Input tokens recorded',usage.input],['Output tokens recorded',usage.output],
+      ['Total tokens recorded',counted.length?usage.input+usage.output:null],['Replies with reported usage',usage.replies]]),
+    el('p','A token is a small piece of text. Input includes repeated board positions and instructions. Output includes any reasoning the provider counted.'));
+  if(counted.length!==records.length)panel.append(el('p','Usage is available for '+counted.length+' of '+records.length+' recorded attempts. The totals include those attempts only.'));
+  panel.append(el('h3','Usage by model'));
+  const scroll=el('div',undefined,'usage-scroll'),table=el('table'),head=el('tr');
+  for(const h of ['Model','Recorded attempts','Replies','Input tokens','Output tokens'])head.append(el('th',h));
+  table.append(head);
+  for(const group of models.values()){
+    const tr=el('tr'),name=el('th'),button=el('button',shortModel(group[0])),u=measurements(group);
+    button.onclick=()=>openInspector(key,group[0]);name.scope='row';name.append(button);
+    tr.append(name,...[group.length,u.replies,u.input,u.output].map(v=>el('td',countText(v))));table.append(tr);
+  }
+  scroll.append(table);panel.append(scroll,el('h3','How the game was run'));
+  const exp=experiment(active);
+  panel.append(...[].concat(exp.method).map(p=>el('p',p)));
+  panel.append(el('h3','Limits used at launch'));
+  const configs=new Map();
+  for(const r of records){
+    const scope=isRetry(r)?'retry':r.spec;
+    const signature=JSON.stringify([scope,r.limits]);
+    if(!configs.has(signature))configs.set(signature,r);
+  }
+  for(const r of configs.values()){
+    const h=isRetry(r)?'Retried games':key==='open'?'Original games':key==='menu'?runName(r):'Recorded settings';
+    panel.append(el('h4',h),limitFacts(r));
+  }
+}
+function openInspector(key,peer,game){
+  const dlg=$('run-inspector'),body=$('inspector-body');
+  text('inspector-title',shortModel(peer)+(game?' · Game '+game.bag:''));
+  body.replaceChildren();
+  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model);
+  const addReplay=(owner,bag,label)=>{
+    const button=el('button',label,'text-link');
+    button.onclick=()=>{dlg.close();showView('results');select(runs.find(r=>r.run_id===owner.run_id)||owner,bag);$('active').scrollIntoView({block:'start'});};
+    body.append(button);
+  };
+  if(peer.local){
+    body.append(el('p','This computer player searches the word list and chooses the highest-scoring legal move. It uses zero model tokens.'));
+    for(const g of game?[game]:peer.games)addReplay(peer,g.bag,'Watch game '+g.bag+' · '+g.points+' points');
+  }else{
+    const u=measurements(rows);
+    body.append(el('p',experiments[key]?.name||peer.name));
+    if(game)body.append(facts([['Outcome',endingText(game)],['Final score',game.ending==='ENV_DONE'?game.points:'No final score'],
+        ['Tiles placed',game.placed??game.visible_tiles],['Turns recorded',game.recorded],...(game.retry||isRetry(peer)?[['Attempt','Retry']]:[])]));
+    else body.append(el('p',rows.length+' recorded '+(rows.length===1?'attempt':'attempts')+', including '+rows.filter(r=>r.ending==='ENV_DONE').length+' that finished under the rules.'));
+    body.append(el('h3','Model usage'),facts([['Replies',countText(u.replies)],['Input tokens',countText(u.input)],['Output tokens',countText(u.output)]]));
+    const unique=new Map(rows.map(r=>[JSON.stringify(r.limits),r]));
+    for(const r of unique.values())body.append(el('h3',unique.size>1?(isRetry(r)?'Retry limits':'Original limits'):'Limits'),limitFacts(r));
+    body.append(el('h3','Replays'));
+    for(const r of rows){
+      if(r.recorded)addReplay(r,r.bag,'Watch '+(r.bag?'game '+r.bag:'attempt')+(isRetry(r)?' · Retry':''));
+    }
+    if(game?.usage?.link){const link=el('a','View the recorded messages on Trajectory');link.href=game.usage.link;body.append(el('p'));body.append(link);}
+  }
+  if(!dlg.open)dlg.showModal();
+  dlg.scrollTop=0;
+}
+$('close-inspector').onclick=()=>$('run-inspector').close();
+$('run-inspector').onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();e.currentTarget.close();}};
+$('run-inspector').addEventListener('click',e=>{
+  if(e.target!==e.currentTarget)return;
+  const rect=e.currentTarget.getBoundingClientRect();
+  if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.currentTarget.close();
+});
 function draw(previous=null) {
   $('empty').hidden=true;$('content').hidden=false;
   const rows=data.turns||[],row=rows[position], ref=data.baseline||data.short_word_greedy||[];
