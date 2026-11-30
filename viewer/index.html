@@ -9,13 +9,13 @@
 <p>I’m testing how models play solo Scrabble as a first step toward training them with reinforcement learning. I give a model one bag of letters and see how many points it can earn before the game ends.</p>
 <h2>How the game works</h2>
 <ul>
-<li><strong>Set up.</strong> You play alone. Draw seven tiles from a bag of 100 and put them on your rack.</li>
-<li><strong>Place a word.</strong> Your first word must cover the center square. Each later word must connect to a word already on the board.</li>
-<li><strong>Score the move.</strong> Each letter is worth points. A bonus square can double or triple the value of a letter or a whole word.</li>
-<li><strong>Refill your rack.</strong> Keep the letters you didn’t use and draw back up to seven. Once the bag is empty, try to play the letters left on your rack.</li>
-<li><strong>Game length.</strong> I stopped the earliest tests after eight turns. In the later tests, each player keeps the same board and tries to play all 100 tiles.</li>
+<li>Set up. The player draws seven tiles from a bag of 100.</li>
+<li>Place a word. The player’s first word must cover the center square. Each later word must connect to a word already on the board.</li>
+<li>Score the move. Each letter is worth points. A bonus square can double or triple the value of a letter or a whole word.</li>
+<li>Refill the rack. The player keeps the tiles they didn’t use and draws replacements until they hold seven tiles or the bag runs out. Once the bag is empty, they try to play the tiles left on their rack.</li>
+<li>Game length. In a full game, the player tries to play all 100 tiles.</li>
 </ul>
-<p>The <strong>referee is a Python program we wrote</strong>. Think of it as the person holding the rulebook and keeping score. When a player proposes a move, the referee checks the board, the letters on the player’s rack, and the dictionary. If the move is legal, it adds up the letter values and applies any bonus squares the new tiles cover.</p>
+<p>A Python program acts as the referee. It checks each move against the board, the letters on the player’s rack, and the dictionary. If the move is legal, it adds up the letter values and applies the bonuses on any squares the new tiles cover.</p>
 <h2>Who is playing?</h2>
 <p>In the first five-game comparison, Claude Opus 5.5, GPT-6 Astra, Gemini 3.1 Pro, GPT-6.1 Sol, Kimi K3 and GLM 5.3 each choose their own words. Inkling 2 Mini, Inkling 2 Small and DeepSeek V4.1 Flash try the same five games in a later experiment. For each game, everyone starts with the same seven letters and the same order of tiles to draw.</p>
 <h2>What does “greedy” mean?</h2>
