@@ -19,8 +19,8 @@ for (const [kind, pairs] of Object.entries({TW:[[0,0],[0,7]],DW:[[1,1],[2,2],[3,
   }
 }
 const experiments = {
-  permissive:{name:'Three open-weight models play Scrabble better',question:'Three open-weight models play Scrabble better',
-    setup:['In the previous experiment, all 15 games hit a limit on how much text the models could generate before they finished playing. That left me with a question: if the models could spend each turn choosing a move they knew was legal, how well would they score?',
+  permissive:{name:'Three open-weight models play Scrabble, with help',question:'Three open-weight models play Scrabble, with help',
+    setup:['In this experiment, the referee finds legal words, works out where they fit on the board and offers the models a list of moves to choose from. I wanted to see how well the models could choose a move after all 15 games in the previous experiment stopped early when the models had to come up with their own words.',
       'I gave Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash the same five tile orders again. This time, the referee offered up to seven legal moves each turn. It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.',
       'I also let a model hand the rest of its game to the referee. That matters when you read the scores: two models can finish with similar totals even if one chose every word and the other handed over several turns. The replay shows who picked each move.'],
     method:['A single option is played automatically. An unrecognized complete answer uses the highest-scoring listed move. A player can send AUTO to delegate the rest of its game. The referee also takes over when there is too little allowance left to request another full reply.',
