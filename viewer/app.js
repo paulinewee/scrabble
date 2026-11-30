@@ -19,13 +19,13 @@ for (const [kind, pairs] of Object.entries({TW:[[0,0],[0,7]],DW:[[1,1],[2,2],[3,
   }
 }
 const experiments = {
-  permissive:{name:'Three open-source models play Scrabble better',question:'Three open-source models play Scrabble better',
+  permissive:{name:'Three open-weight models play Scrabble better',question:'Three open-weight models play Scrabble better',
     setup:['Each model plays the same five starting bags as in the independent word-choice experiment.',
       'Each turn shows up to seven legal moves with their scores and the letters left on the rack. A player can give a number, name a listed word, or rank several options. The referee uses the first choice it recognizes.'],
     method:['A single option is played automatically. An unrecognized complete answer uses the highest-scoring listed move. A player can send AUTO to delegate the rest of its game. The referee also takes over when there is too little allowance left to request another full reply.',
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
       'The results report assisted game scores and tiles placed. Each replay identifies who chose the move, so you can see how much of the game the model played itself.']},
-  catalog:{name:'Three open-source models play Scrabble badly',question:'Three open-source models play Scrabble badly',
+  catalog:{name:'Three open-weight models play Scrabble badly',question:'Three open-weight models play Scrabble badly',
     setup:['Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash each play five games alone. I give them the same five tile orders that the first six models played, so you can compare how different players handle the same opening rack.',
       'Each model chooses its own word. It may choose the starting square and direction too. If it names only the word, the game finds the highest-scoring legal place for that word. The goal is to score as many points as possible by the end of the game.'],
     method:['The game gives each model seven letters and draws replacements after a play. Players can skip a turn or trade letters.',
