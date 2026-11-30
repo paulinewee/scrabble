@@ -27,7 +27,7 @@ const experiments = {
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
       'The results report assisted game scores and tiles placed. Each replay identifies who chose the move, so you can see how much of the game the model played itself.']},
   catalog:{name:'Three open-weight models play Scrabble badly',question:'Three open-weight models play Scrabble badly',
-    setup:['Once I had seen how the first six models played, I wanted to try models I could train myself. My longer-term goal was to see whether practice could teach a model when to take the points now and when to save a useful letter for later. Could it learn to beat the greedy player over a whole game?',
+    setup:['Once I had seen how the first six models played, I wanted to try models I could train myself. Could it learn to beat the greedy player over a whole game?',
       'First I needed to see how these models played before training. I had Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash each play five games of solo Scrabble. I used the same five tile orders as before so I could compare their scores with the first six models and the greedy player.',
       'Each model chooses its own word. It may choose the starting square and direction too. If it names only the word, the game finds the highest-scoring legal place for that word. The goal is to score as many points as possible by the end of the game.'],
     method:['The game gives each model seven letters and draws replacements after a play. Players can skip a turn or trade letters.',
