@@ -227,7 +227,7 @@ function standings(key){
     }
   }
   if(key==='ranked')notes.push(el('p','The earlier game used the same opening letters. A final score counts when the game reaches a normal ending. Backup plays counts turns when the game used the model’s second or third choice. Select a result to read the choices in order.'));
-  if(key==='open' && runs.some(isRetry))notes.push(el('p','The 18 original final scores carry over. Original attempts are in the player list.'));
+  if(key==='open' && runs.some(isRetry))notes.push(el('p','The 18 original final scores carry over.'));
   const scroll=el('div',undefined,'standings-scroll');
   scroll.append(table);
   const summary=el('section',undefined,'findings');
@@ -238,11 +238,7 @@ function standings(key){
   }
   container.append(summary);
 }
-function runSubtitle(run) {
-  if (run.points != null) return run.points.toLocaleString()+' points';
-  if (run.ending || ['completed','failed','cancelled'].includes(run.status)) return 'Did not finish';
-  return run.status==='running' ? 'In progress' : 'Pending';
-}
+
 let runs=[], active=null, data={}, position=0, generation=0, refreshing=false;
 let seenStatus='', indexSignature='', timer=null, replayGame=null, followEnd=true;
 const hash = new URLSearchParams(location.hash.slice(1));
@@ -284,8 +280,8 @@ function remember() {
   history.replaceState(null,'','#'+params);
 }
 function side() {
-  const groups=$('experiments'),nav=$('runs');
-  groups.replaceChildren();nav.replaceChildren();
+  const groups=$('experiments');
+  groups.replaceChildren();
   const archived=new Set(['ranked','full','menu','free']);
   const keys=new Set(runs.map(experimentKey).filter(key=>!archived.has(key)));
   for(const key of keys){
@@ -304,8 +300,6 @@ function side() {
     button.onclick=()=>{showView('overview');select(run);};archive.append(button);
   }
   if(archive.children.length>1)groups.append(archive);
-  $('runs-heading').hidden=atHome||atBoards;
-  $('runs').hidden=atHome||atBoards;
   for(const [link,selected] of [['home-link',atHome],['boards-link',atBoards]]){
     if(selected)$(link).setAttribute('aria-current','page');else $(link).removeAttribute('aria-current');
   }
@@ -314,11 +308,7 @@ function side() {
     for(const key of keys){const members=runs.filter(r=>experimentKey(r)===key);const btn=el('button',experiment(members[0]).name+' →');
       btn.onclick=()=>{showView('overview');select(members.find(r=>r.recorded>0)||members[0]);};list.append(btn);}
   }
-  for(const run of runs.filter(r=>active&&experimentKey(r)===experimentKey(active))){
-    const btn=el('button',undefined,'run');btn.setAttribute('aria-pressed',String(run===active));
-    btn.append(el('b',runName(run)),el('span',runSubtitle(run)));
-    btn.onclick=()=>{showView(currentView==='details'?'details':'results');select(run,multi(experimentKey(run))&&experimentKey(active)===experimentKey(run)?data.turns?.[position]?.game:null);};nav.append(btn);
-  }
+
 }
 async function get(url) {
   let path=url.slice(1);
