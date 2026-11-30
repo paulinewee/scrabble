@@ -1,0 +1,590 @@
+SOLO SCRABBLE  |  Qwen 3.6 35B
+Rows A–O, columns 1–15. Lowercase tiles are blanks.
+3 / 2 = triple / double word. # / + = triple / double letter.
+
+GAME 1
+
+Turn 1  |  rack OZIENOU  |  93 tiles in bag
+  Reply 'G8 ZOO'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS OOZE, H5 ACROSS OUZO, H5 ACROSS ZEIN, H5 ACROSS ZONE
+  Reply 'H5 ACROSS ZONE'
+  Applied H5 ACROSS ZONE (assisted correction)  |  +26  |  total 26
+  Words: ZONE 26
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+ZONE...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 2  |  rack IOUFIIL  |  89 tiles in bag
+  Reply 'H9 ZUPS'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: E4 DOWN FILO, G4 DOWN FOIL, G4 DOWN FOUL, G4 DOWN FOU
+  Reply 'G4 DOWN FOUL'
+  Applied G4 DOWN FOUL (assisted correction)  |  +23  |  total 49
+  Words: FOUL 8, OZONE 15
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .#.L.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 3  |  rack IIIGEEE  |  85 tiles in bag
+  Reply 'G7 DOWN IEE'
+  Referee: IEE is absent from ENABLE.
+  Shown: E3 DOWN GEE, E3 DOWN GIE, J2 ACROSS GEL, J4 ACROSS LEG
+  Reply 'J2 ACROSS GEL'
+  Applied J2 ACROSS GEL (assisted correction)  |  +8  |  total 57
+  Words: GEL 8
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .GEL.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 4  |  rack IIIEEAI  |  83 tiles in bag
+  Reply 'G11 ACROSS EEE'
+  Referee: EEE is absent from ENABLE.
+  Shown: F4 ACROSS AE, F4 ACROSS AI, G3 ACROSS EF, G3 ACROSS IF
+  Reply 'G3 ACROSS EIF'
+  Referee: EIF is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 57
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .GEL.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 5  |  rack IIIEEAI  |  83 tiles in bag
+  Reply 'H9 BAIL'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: F4 ACROSS AE, F4 ACROSS AI, G3 ACROSS EF, G3 ACROSS IF
+  Reply 'H7 ACROSS AIDE'
+  Referee: Include the entire word through existing letters.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 57
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .GEL.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 6  |  rack IIIEEAI  |  83 tiles in bag
+  Reply 'G9 IES'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: F4 ACROSS AE, F4 ACROSS AI, G3 ACROSS EF, G3 ACROSS IF
+  Reply 'G3 DOWN IF'
+  Referee: Place at least one new tile and use only tiles on your rack.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 57
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .GEL.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 7  |  rack IIIEEAI  |  83 tiles in bag
+  Reply 'H7 ACROSS ON'
+  Referee: Include the entire word through existing letters.
+  Shown: F4 ACROSS AE, F4 ACROSS AI, G3 ACROSS EF, G3 ACROSS IF
+  Reply 'H7 ACROSS OZONE'
+  Referee: Include the entire word through existing letters.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 57
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .GEL.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 8  |  rack IIIEEAI  |  83 tiles in bag
+  Reply 'H8 DOWN EAT'
+  Referee: Place at least one new tile and use only tiles on your rack.
+  Shown: F4 ACROSS AE, F4 ACROSS AI, G3 ACROSS EF, G3 ACROSS IF
+  Reply 'G3 ACROSS IIE'
+  Referee: IIE is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 57
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+F..+.+...+..
+H   3..OZONE...+..3
+I   ..+U..+.+...+..
+J   .GEL.#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Strategy note carried forward: Relearn the rules of valid word formation, as passing consecutively yields zero points and forfeits your game.
+
+GAME 2
+
+Turn 1  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'H3 ANTHEM'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 ACROSS HEE?'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 2  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'H4 DOW EH'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 ACROSS HEHEM'
+  Referee: HEHEM is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 3  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'D8 ACROSS EEE'
+  Referee: EEE is absent from ENABLE.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 ACROSS HEHI'
+  Referee: HEHI is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 4  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'H7 ACROSS SHEEP'
+  Referee: Place at least one new tile and use only tiles on your rack.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 DOWN HEE'
+  Referee: HEE is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 5  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'C2 SIX'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 ACROSS HEHE'
+  Referee: HEHE is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 6  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'G9 DX UP'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H8 ACROSS ?EEHEE'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 7  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'H1 HEAVY'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 ACROSS heH'
+  Referee: Place at least one new tile and use only tiles on your rack.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 8  |  rack ?EHIHEE  |  93 tiles in bag
+  Reply 'H6 ABHE'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: H5 ACROSS HEHs, H5 ACROSS HEtH, H5 ACROSS HIgH, H6 ACROSS HEH
+  Reply 'H5 ACROSS HIEH'
+  Referee: HIEH is absent from ENABLE.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 0
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+...2...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Strategy note carried forward: Validating plays to score points immediately is more critical than conserving tiles, as consecutive passes forfeit the game and yield zero points, effectively guaranteeing a loss.
+
+GAME 3
+
+Turn 1  |  rack UVFWULS  |  93 tiles in bag
+  Reply 'H7 ACROSS ULVS'
+  Referee: ULVS is absent from ENABLE.
+  Shown: H5 ACROSS FLUS, H5 ACROSS LUVS, H6 ACROSS FLU, H6 ACROSS LUV
+  Reply 'H5 ACROSS FLUS'
+  Applied H5 ACROSS FLUS (assisted correction)  |  +14  |  total 14
+  Words: FLUS 14
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+...+.+...+..
+J   .#...#...#...#.
+K   ....2.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 2  |  rack VWUPEIO  |  89 tiles in bag
+  Reply 'H12 UXER'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: I7 ACROSS POW, H5 DOWN FIVE, E5 DOWN POUF, I7 ACROSS PIE
+  Reply 'H5 DOWN FIVE'
+  Applied H5 DOWN FIVE (assisted correction)  |  +20  |  total 34
+  Words: FIVE 20
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.+.+...+..
+J   .#..V#...#...#.
+K   ....E.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 3  |  rack WUPOICA  |  86 tiles in bag
+  Reply 'H5 UP'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: I7 ACROSS POW, I7 ACROSS PICA, I7 ACROSS PIC, K4 DOWN WAP
+  Reply 'I7 ACROSS WOW'
+  Referee: Place at least one new tile and use only tiles on your rack.
+  Applied PASS (referee pass after two invalid attempts)  |  +0  |  total 34
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.+.+...+..
+J   .#..V#...#...#.
+K   ....E.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 4  |  rack WUPOICA  |  86 tiles in bag
+  Reply 'H7 ACROSS WORDS'
+  Referee: Include the entire word through existing letters.
+  Shown: I7 ACROSS POW, I7 ACROSS PICA, I7 ACROSS PIC, K4 DOWN WAP
+  Reply 'I7 ACROSS POW'
+  Applied I7 ACROSS POW (assisted correction)  |  +24  |  total 58
+  Words: POW 15, UP 7, SO 2
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.POW...+..
+J   .#..V#...#...#.
+K   ....E.....2....
+L   +..2...+...2..+
+M   ..2...+.+...2..
+N   .2...#...#...2.
+O   3..+...3...+..3
+
+Turn 5  |  rack UICAGQA  |  83 tiles in bag
+  Reply 'H7 ACROSS UQUACID'
+  Referee: UQUACID is absent from ENABLE.
+  Shown: K4 DOWN AQUA, I2 ACROSS QUAI, G7 DOWN CUP, K4 DOWN AGA
+  Reply 'K4 DOWN AQUA'
+  Applied K4 DOWN AQUA (assisted correction)  |  +28  |  total 86
+  Words: AQUA 26, AE 2
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.POW...+..
+J   .#..V#...#...#.
+K   ...AE.....2....
+L   +..Q...+...2..+
+M   ..2U..+.+...2..
+N   .2.A.#...#...2.
+O   3..+...3...+..3
+
+Turn 6  |  rack ICGERGI  |  79 tiles in bag
+  Reply 'H9 DOWN RICEG'
+  Referee: RICEG is absent from ENABLE.
+  Shown: O1 ACROSS CIRE, O1 ACROSS RICE, O2 ACROSS ICE, O3 ACROSS REC
+  Reply 'O1 ACROSS RICE'
+  Applied O1 ACROSS RICE (assisted correction)  |  +36  |  total 122
+  Words: RICE 21, AQUAE 15
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.POW...+..
+J   .#..V#...#...#.
+K   ...AE.....2....
+L   +..Q...+...2..+
+M   ..2U..+.+...2..
+N   .2.A.#...#...2.
+O   RICE...3...+..3
+
+Turn 7  |  rack GGIIIYN  |  75 tiles in bag
+  Reply 'H9 ILY'
+  Referee: Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.
+  Shown: M3 ACROSS GUY, N4 ACROSS ANY, I3 DOWN YIN, G7 DOWN YUP
+  Reply 'M3 ACROSS GUY'
+  Applied M3 ACROSS GUY (assisted correction)  |  +14  |  total 136
+  Words: GUY 14
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.POW...+..
+J   .#..V#...#...#.
+K   ...AE.....2....
+L   +..Q...+...2..+
+M   ..GUY.+.+...2..
+N   .2.A.#...#...2.
+O   RICE...3...+..3
+
+Turn 8  |  rack GIIINOX  |  73 tiles in bag
+  Reply 'H8 DOWN IXING'
+  Referee: IXING is absent from ENABLE.
+  Shown: N1 ACROSS OX, N2 DOWN XI, J8 ACROSS NOG, H8 DOWN SOX
+  Reply 'N1 ACROSS OX'
+  Applied N1 ACROSS OX (assisted correction)  |  +38  |  total 174
+  Words: OX 18, OR 2, XI 18
+    123456789012345
+A   3..+...3...+..3
+B   .2...#...#...2.
+C   ..2...+.+...2..
+D   +..2...+...2..+
+E   ....2.....2....
+F   .#...#...#...#.
+G   ..+...+.+...+..
+H   3..+FLUS...+..3
+I   ..+.I.POW...+..
+J   .#..V#...#...#.
+K   ...AE.....2....
+L   +..Q...+...2..+
+M   ..GUY.+.+...2..
+N   OX.A.#...#...2.
+O   RICE...3...+..3
+

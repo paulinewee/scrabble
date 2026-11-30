@@ -1,0 +1,1712 @@
+{
+  "run_id": "evr_2f9b25a205724e599a5725e9f51d0077",
+  "link": "https://platform.trajectory.ai/pauline/evaluate/runs/evr_2f9b25a205724e599a5725e9f51d0077/trajectories?tid=traj_419e92332d7545f68b7114b76b08326a",
+  "ending": "ENV_DONE",
+  "summary": {
+    "totals": [
+      57,
+      0,
+      174
+    ],
+    "total": 231,
+    "turns": 24
+  },
+  "rewards": [
+    {
+      "name": "series_points",
+      "value": 231.0,
+      "scaled_value": 0.000231,
+      "weight": 1.0,
+      "score_range_min": 0.0,
+      "score_range_max": 1000000.0,
+      "explanation": ""
+    }
+  ],
+  "notes": {
+    "2": "Validating plays to score points immediately is more critical than conserving tiles, as consecutive passes forfeit the game and yield zero points, effectively guaranteeing a loss.",
+    "1": "Relearn the rules of valid word formation, as passing consecutively yields zero points and forfeits your game."
+  },
+  "usage": [
+    [
+      526,
+      5
+    ],
+    [
+      601,
+      7
+    ],
+    [
+      526,
+      5
+    ],
+    [
+      597,
+      6
+    ],
+    [
+      527,
+      6
+    ],
+    [
+      587,
+      7
+    ],
+    [
+      528,
+      8
+    ],
+    [
+      589,
+      6
+    ],
+    [
+      528,
+      5
+    ],
+    [
+      599,
+      7
+    ],
+    [
+      528,
+      5
+    ],
+    [
+      599,
+      5
+    ],
+    [
+      528,
+      6
+    ],
+    [
+      588,
+      7
+    ],
+    [
+      528,
+      6
+    ],
+    [
+      594,
+      7
+    ],
+    [
+      370,
+      24
+    ],
+    [
+      550,
+      6
+    ],
+    [
+      629,
+      8
+    ],
+    [
+      550,
+      6
+    ],
+    [
+      629,
+      8
+    ],
+    [
+      550,
+      7
+    ],
+    [
+      617,
+      7
+    ],
+    [
+      550,
+      7
+    ],
+    [
+      624,
+      6
+    ],
+    [
+      550,
+      4
+    ],
+    [
+      627,
+      7
+    ],
+    [
+      550,
+      5
+    ],
+    [
+      628,
+      9
+    ],
+    [
+      550,
+      6
+    ],
+    [
+      629,
+      7
+    ],
+    [
+      550,
+      5
+    ],
+    [
+      628,
+      8
+    ],
+    [
+      387,
+      34
+    ],
+    [
+      583,
+      7
+    ],
+    [
+      648,
+      7
+    ],
+    [
+      584,
+      6
+    ],
+    [
+      657,
+      6
+    ],
+    [
+      586,
+      4
+    ],
+    [
+      657,
+      6
+    ],
+    [
+      586,
+      7
+    ],
+    [
+      648,
+      6
+    ],
+    [
+      585,
+      9
+    ],
+    [
+      650,
+      6
+    ],
+    [
+      585,
+      7
+    ],
+    [
+      648,
+      7
+    ],
+    [
+      584,
+      5
+    ],
+    [
+      656,
+      7
+    ],
+    [
+      585,
+      6
+    ],
+    [
+      645,
+      7
+    ]
+  ],
+  "short_word_greedy": [
+    135,
+    134,
+    171
+  ],
+  "sources": {
+    "assisted correction": 10,
+    "referee pass after two invalid attempts": 14
+  },
+  "turns": [
+    {
+      "game": 1,
+      "turn": 1,
+      "before": {
+        "board": {},
+        "rack": "OZIENOU",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "G8 ZOO",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS OOZE",
+            "H5 ACROSS OUZO",
+            "H5 ACROSS ZEIN",
+            "H5 ACROSS ZONE"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS ZONE",
+          "finish": "stop"
+        }
+      ],
+      "command": "H5 ACROSS ZONE",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E"
+        },
+        "words": [
+          {
+            "word": "ZONE",
+            "points": 26
+          }
+        ],
+        "bingo": false,
+        "points": 26
+      },
+      "after": {
+        "board": {
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E"
+        },
+        "rack": "IOUFIIL",
+        "bag_count": 89,
+        "total": 26
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+ZONE...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 2,
+      "before": {
+        "board": {
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E"
+        },
+        "rack": "IOUFIIL",
+        "bag_count": 89,
+        "total": 26
+      },
+      "attempts": [
+        {
+          "raw": "H9 ZUPS",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "E4 DOWN FILO",
+            "G4 DOWN FOIL",
+            "G4 DOWN FOUL",
+            "G4 DOWN FOU"
+          ]
+        },
+        {
+          "raw": "G4 DOWN FOUL",
+          "finish": "stop"
+        }
+      ],
+      "command": "G4 DOWN FOUL",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "G4": "F",
+          "H4": "O",
+          "I4": "U",
+          "J4": "L"
+        },
+        "words": [
+          {
+            "word": "FOUL",
+            "points": 8
+          },
+          {
+            "word": "OZONE",
+            "points": 15
+          }
+        ],
+        "bingo": false,
+        "points": 23
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J4": "L"
+        },
+        "rack": "IIIGEEE",
+        "bag_count": 85,
+        "total": 49
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .#.L.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 3,
+      "before": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J4": "L"
+        },
+        "rack": "IIIGEEE",
+        "bag_count": 85,
+        "total": 49
+      },
+      "attempts": [
+        {
+          "raw": "G7 DOWN IEE",
+          "finish": "stop",
+          "error": "IEE is absent from ENABLE.",
+          "suggestions": [
+            "E3 DOWN GEE",
+            "E3 DOWN GIE",
+            "J2 ACROSS GEL",
+            "J4 ACROSS LEG"
+          ]
+        },
+        {
+          "raw": "J2 ACROSS GEL",
+          "finish": "stop"
+        }
+      ],
+      "command": "J2 ACROSS GEL",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "J2": "G",
+          "J3": "E"
+        },
+        "words": [
+          {
+            "word": "GEL",
+            "points": 8
+          }
+        ],
+        "bingo": false,
+        "points": 8
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .GEL.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 4,
+      "before": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "attempts": [
+        {
+          "raw": "G11 ACROSS EEE",
+          "finish": "stop",
+          "error": "EEE is absent from ENABLE.",
+          "suggestions": [
+            "F4 ACROSS AE",
+            "F4 ACROSS AI",
+            "G3 ACROSS EF",
+            "G3 ACROSS IF"
+          ]
+        },
+        {
+          "raw": "G3 ACROSS EIF",
+          "finish": "stop",
+          "error": "EIF is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .GEL.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 5,
+      "before": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "attempts": [
+        {
+          "raw": "H9 BAIL",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "F4 ACROSS AE",
+            "F4 ACROSS AI",
+            "G3 ACROSS EF",
+            "G3 ACROSS IF"
+          ]
+        },
+        {
+          "raw": "H7 ACROSS AIDE",
+          "finish": "stop",
+          "error": "Include the entire word through existing letters."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .GEL.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 6,
+      "before": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "attempts": [
+        {
+          "raw": "G9 IES",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "F4 ACROSS AE",
+            "F4 ACROSS AI",
+            "G3 ACROSS EF",
+            "G3 ACROSS IF"
+          ]
+        },
+        {
+          "raw": "G3 DOWN IF",
+          "finish": "stop",
+          "error": "Place at least one new tile and use only tiles on your rack."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .GEL.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 7,
+      "before": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "attempts": [
+        {
+          "raw": "H7 ACROSS ON",
+          "finish": "stop",
+          "error": "Include the entire word through existing letters.",
+          "suggestions": [
+            "F4 ACROSS AE",
+            "F4 ACROSS AI",
+            "G3 ACROSS EF",
+            "G3 ACROSS IF"
+          ]
+        },
+        {
+          "raw": "H7 ACROSS OZONE",
+          "finish": "stop",
+          "error": "Include the entire word through existing letters."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .GEL.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 1,
+      "turn": 8,
+      "before": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "attempts": [
+        {
+          "raw": "H8 DOWN EAT",
+          "finish": "stop",
+          "error": "Place at least one new tile and use only tiles on your rack.",
+          "suggestions": [
+            "F4 ACROSS AE",
+            "F4 ACROSS AI",
+            "G3 ACROSS EF",
+            "G3 ACROSS IF"
+          ]
+        },
+        {
+          "raw": "G3 ACROSS IIE",
+          "finish": "stop",
+          "error": "IIE is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {
+          "G4": "F",
+          "H4": "O",
+          "H5": "Z",
+          "H6": "O",
+          "H7": "N",
+          "H8": "E",
+          "I4": "U",
+          "J2": "G",
+          "J3": "E",
+          "J4": "L"
+        },
+        "rack": "IIIEEAI",
+        "bag_count": 83,
+        "total": 57
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+F..+.+...+..\nH   3..OZONE...+..3\nI   ..+U..+.+...+..\nJ   .GEL.#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 1,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "H3 ANTHEM",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS HEE?",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 2,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "H4 DOW EH",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS HEHEM",
+          "finish": "stop",
+          "error": "HEHEM is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 3,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "D8 ACROSS EEE",
+          "finish": "stop",
+          "error": "EEE is absent from ENABLE.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS HEHI",
+          "finish": "stop",
+          "error": "HEHI is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 4,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "H7 ACROSS SHEEP",
+          "finish": "stop",
+          "error": "Place at least one new tile and use only tiles on your rack.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 DOWN HEE",
+          "finish": "stop",
+          "error": "HEE is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 5,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "C2 SIX",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS HEHE",
+          "finish": "stop",
+          "error": "HEHE is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 6,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "G9 DX UP",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H8 ACROSS ?EEHEE",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 7,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "H1 HEAVY",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS heH",
+          "finish": "stop",
+          "error": "Place at least one new tile and use only tiles on your rack."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 2,
+      "turn": 8,
+      "before": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "H6 ABHE",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "H5 ACROSS HEHs",
+            "H5 ACROSS HEtH",
+            "H5 ACROSS HIgH",
+            "H6 ACROSS HEH"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS HIEH",
+          "finish": "stop",
+          "error": "HIEH is absent from ENABLE."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {},
+        "rack": "?EHIHEE",
+        "bag_count": 93,
+        "total": 0
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+...2...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 1,
+      "before": {
+        "board": {},
+        "rack": "UVFWULS",
+        "bag_count": 93,
+        "total": 0
+      },
+      "attempts": [
+        {
+          "raw": "H7 ACROSS ULVS",
+          "finish": "stop",
+          "error": "ULVS is absent from ENABLE.",
+          "suggestions": [
+            "H5 ACROSS FLUS",
+            "H5 ACROSS LUVS",
+            "H6 ACROSS FLU",
+            "H6 ACROSS LUV"
+          ]
+        },
+        {
+          "raw": "H5 ACROSS FLUS",
+          "finish": "stop"
+        }
+      ],
+      "command": "H5 ACROSS FLUS",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S"
+        },
+        "words": [
+          {
+            "word": "FLUS",
+            "points": 14
+          }
+        ],
+        "bingo": false,
+        "points": 14
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S"
+        },
+        "rack": "VWUPEIO",
+        "bag_count": 89,
+        "total": 14
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+...+.+...+..\nJ   .#...#...#...#.\nK   ....2.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 2,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S"
+        },
+        "rack": "VWUPEIO",
+        "bag_count": 89,
+        "total": 14
+      },
+      "attempts": [
+        {
+          "raw": "H12 UXER",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "I7 ACROSS POW",
+            "H5 DOWN FIVE",
+            "E5 DOWN POUF",
+            "I7 ACROSS PIE"
+          ]
+        },
+        {
+          "raw": "H5 DOWN FIVE",
+          "finish": "stop"
+        }
+      ],
+      "command": "H5 DOWN FIVE",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "I5": "I",
+          "J5": "V",
+          "K5": "E"
+        },
+        "words": [
+          {
+            "word": "FIVE",
+            "points": 20
+          }
+        ],
+        "bingo": false,
+        "points": 20
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "J5": "V",
+          "K5": "E"
+        },
+        "rack": "WUPOICA",
+        "bag_count": 86,
+        "total": 34
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.+.+...+..\nJ   .#..V#...#...#.\nK   ....E.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 3,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "J5": "V",
+          "K5": "E"
+        },
+        "rack": "WUPOICA",
+        "bag_count": 86,
+        "total": 34
+      },
+      "attempts": [
+        {
+          "raw": "H5 UP",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "I7 ACROSS POW",
+            "I7 ACROSS PICA",
+            "I7 ACROSS PIC",
+            "K4 DOWN WAP"
+          ]
+        },
+        {
+          "raw": "I7 ACROSS WOW",
+          "finish": "stop",
+          "error": "Place at least one new tile and use only tiles on your rack."
+        }
+      ],
+      "command": "PASS",
+      "source": "referee pass after two invalid attempts",
+      "outcome": {
+        "action": "pass",
+        "points": 0
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "J5": "V",
+          "K5": "E"
+        },
+        "rack": "WUPOICA",
+        "bag_count": 86,
+        "total": 34
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.+.+...+..\nJ   .#..V#...#...#.\nK   ....E.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 4,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "J5": "V",
+          "K5": "E"
+        },
+        "rack": "WUPOICA",
+        "bag_count": 86,
+        "total": 34
+      },
+      "attempts": [
+        {
+          "raw": "H7 ACROSS WORDS",
+          "finish": "stop",
+          "error": "Include the entire word through existing letters.",
+          "suggestions": [
+            "I7 ACROSS POW",
+            "I7 ACROSS PICA",
+            "I7 ACROSS PIC",
+            "K4 DOWN WAP"
+          ]
+        },
+        {
+          "raw": "I7 ACROSS POW",
+          "finish": "stop"
+        }
+      ],
+      "command": "I7 ACROSS POW",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "I7": "P",
+          "I8": "O",
+          "I9": "W"
+        },
+        "words": [
+          {
+            "word": "POW",
+            "points": 15
+          },
+          {
+            "word": "UP",
+            "points": 7
+          },
+          {
+            "word": "SO",
+            "points": 2
+          }
+        ],
+        "bingo": false,
+        "points": 24
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K5": "E"
+        },
+        "rack": "UICAGQA",
+        "bag_count": 83,
+        "total": 58
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.POW...+..\nJ   .#..V#...#...#.\nK   ....E.....2....\nL   +..2...+...2..+\nM   ..2...+.+...2..\nN   .2...#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 5,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K5": "E"
+        },
+        "rack": "UICAGQA",
+        "bag_count": 83,
+        "total": 58
+      },
+      "attempts": [
+        {
+          "raw": "H7 ACROSS UQUACID",
+          "finish": "stop",
+          "error": "UQUACID is absent from ENABLE.",
+          "suggestions": [
+            "K4 DOWN AQUA",
+            "I2 ACROSS QUAI",
+            "G7 DOWN CUP",
+            "K4 DOWN AGA"
+          ]
+        },
+        {
+          "raw": "K4 DOWN AQUA",
+          "finish": "stop"
+        }
+      ],
+      "command": "K4 DOWN AQUA",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "K4": "A",
+          "L4": "Q",
+          "M4": "U",
+          "N4": "A"
+        },
+        "words": [
+          {
+            "word": "AQUA",
+            "points": 26
+          },
+          {
+            "word": "AE",
+            "points": 2
+          }
+        ],
+        "bingo": false,
+        "points": 28
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M4": "U",
+          "N4": "A"
+        },
+        "rack": "ICGERGI",
+        "bag_count": 79,
+        "total": 86
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.POW...+..\nJ   .#..V#...#...#.\nK   ...AE.....2....\nL   +..Q...+...2..+\nM   ..2U..+.+...2..\nN   .2.A.#...#...2.\nO   3..+...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 6,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M4": "U",
+          "N4": "A"
+        },
+        "rack": "ICGERGI",
+        "bag_count": 79,
+        "total": 86
+      },
+      "attempts": [
+        {
+          "raw": "H9 DOWN RICEG",
+          "finish": "stop",
+          "error": "RICEG is absent from ENABLE.",
+          "suggestions": [
+            "O1 ACROSS CIRE",
+            "O1 ACROSS RICE",
+            "O2 ACROSS ICE",
+            "O3 ACROSS REC"
+          ]
+        },
+        {
+          "raw": "O1 ACROSS RICE",
+          "finish": "stop"
+        }
+      ],
+      "command": "O1 ACROSS RICE",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "O1": "R",
+          "O2": "I",
+          "O3": "C",
+          "O4": "E"
+        },
+        "words": [
+          {
+            "word": "RICE",
+            "points": 21
+          },
+          {
+            "word": "AQUAE",
+            "points": 15
+          }
+        ],
+        "bingo": false,
+        "points": 36
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M4": "U",
+          "N4": "A",
+          "O1": "R",
+          "O2": "I",
+          "O3": "C",
+          "O4": "E"
+        },
+        "rack": "GGIIIYN",
+        "bag_count": 75,
+        "total": 122
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.POW...+..\nJ   .#..V#...#...#.\nK   ...AE.....2....\nL   +..Q...+...2..+\nM   ..2U..+.+...2..\nN   .2.A.#...#...2.\nO   RICE...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 7,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M4": "U",
+          "N4": "A",
+          "O1": "R",
+          "O2": "I",
+          "O3": "C",
+          "O4": "E"
+        },
+        "rack": "GGIIIYN",
+        "bag_count": 75,
+        "total": 122
+      },
+      "attempts": [
+        {
+          "raw": "H9 ILY",
+          "finish": "stop",
+          "error": "Use e.g. H7 ACROSS CAT. Use lowercase in the word only for a blank.",
+          "suggestions": [
+            "M3 ACROSS GUY",
+            "N4 ACROSS ANY",
+            "I3 DOWN YIN",
+            "G7 DOWN YUP"
+          ]
+        },
+        {
+          "raw": "M3 ACROSS GUY",
+          "finish": "stop"
+        }
+      ],
+      "command": "M3 ACROSS GUY",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "M3": "G",
+          "M5": "Y"
+        },
+        "words": [
+          {
+            "word": "GUY",
+            "points": 14
+          }
+        ],
+        "bingo": false,
+        "points": 14
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M3": "G",
+          "M4": "U",
+          "M5": "Y",
+          "N4": "A",
+          "O1": "R",
+          "O2": "I",
+          "O3": "C",
+          "O4": "E"
+        },
+        "rack": "GIIINOX",
+        "bag_count": 73,
+        "total": 136
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.POW...+..\nJ   .#..V#...#...#.\nK   ...AE.....2....\nL   +..Q...+...2..+\nM   ..GUY.+.+...2..\nN   .2.A.#...#...2.\nO   RICE...3...+..3"
+    },
+    {
+      "game": 3,
+      "turn": 8,
+      "before": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M3": "G",
+          "M4": "U",
+          "M5": "Y",
+          "N4": "A",
+          "O1": "R",
+          "O2": "I",
+          "O3": "C",
+          "O4": "E"
+        },
+        "rack": "GIIINOX",
+        "bag_count": 73,
+        "total": 136
+      },
+      "attempts": [
+        {
+          "raw": "H8 DOWN IXING",
+          "finish": "stop",
+          "error": "IXING is absent from ENABLE.",
+          "suggestions": [
+            "N1 ACROSS OX",
+            "N2 DOWN XI",
+            "J8 ACROSS NOG",
+            "H8 DOWN SOX"
+          ]
+        },
+        {
+          "raw": "N1 ACROSS OX",
+          "finish": "stop"
+        }
+      ],
+      "command": "N1 ACROSS OX",
+      "source": "assisted correction",
+      "outcome": {
+        "action": "place",
+        "tiles": {
+          "N1": "O",
+          "N2": "X"
+        },
+        "words": [
+          {
+            "word": "OX",
+            "points": 18
+          },
+          {
+            "word": "OR",
+            "points": 2
+          },
+          {
+            "word": "XI",
+            "points": 18
+          }
+        ],
+        "bingo": false,
+        "points": 38
+      },
+      "after": {
+        "board": {
+          "H5": "F",
+          "H6": "L",
+          "H7": "U",
+          "H8": "S",
+          "I5": "I",
+          "I7": "P",
+          "I8": "O",
+          "I9": "W",
+          "J5": "V",
+          "K4": "A",
+          "K5": "E",
+          "L4": "Q",
+          "M3": "G",
+          "M4": "U",
+          "M5": "Y",
+          "N1": "O",
+          "N2": "X",
+          "N4": "A",
+          "O1": "R",
+          "O2": "I",
+          "O3": "C",
+          "O4": "E"
+        },
+        "rack": "GIIINOY",
+        "bag_count": 71,
+        "total": 174
+      },
+      "diagram": "    123456789012345\nA   3..+...3...+..3\nB   .2...#...#...2.\nC   ..2...+.+...2..\nD   +..2...+...2..+\nE   ....2.....2....\nF   .#...#...#...#.\nG   ..+...+.+...+..\nH   3..+FLUS...+..3\nI   ..+.I.POW...+..\nJ   .#..V#...#...#.\nK   ...AE.....2....\nL   +..Q...+...2..+\nM   ..GUY.+.+...2..\nN   OX.A.#...#...2.\nO   RICE...3...+..3"
+    }
+  ]
+}
