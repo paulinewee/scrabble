@@ -21,7 +21,7 @@ for (const [kind, pairs] of Object.entries({TW:[[0,0],[0,7]],DW:[[1,1],[2,2],[3,
 const experiments = {
   permissive:{name:'Three open-weight models play Scrabble, with help',question:'Three open-weight models play Scrabble, with help',
     setup:['In this experiment, the referee finds legal words, works out where they fit on the board and offers the models a list of moves to choose from. I wanted to see how well the models could choose a move after all 15 games in the previous experiment stopped early when the models had to come up with their own words.',
-      'I gave Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash the same five tile orders again. This time, the referee offered up to seven legal moves each turn. It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.',
+      ['I gave Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash the same five tile orders again. ', el('strong','This time, the referee offered up to seven legal moves each turn.'), ' It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.'],
       'I also let a model hand the rest of its game to the referee. That matters when you read the scores: two models can finish with similar totals even if one chose every word and the other handed over several turns. The replay shows who picked each move.'],
     method:['A single option is played automatically. An unrecognized complete answer uses the highest-scoring listed move. A player can send AUTO to delegate the rest of its game. The referee also takes over when there is too little allowance left to request another full reply.',
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
@@ -568,7 +568,16 @@ function draw(previous=null) {
   standings(key);
   if(currentView==='details')drawDetails();
   const n=final?.length||((['open','catalog','extended','permissive'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
-  text('title',exp.question);$('description').replaceChildren(...[].concat(exp.setup).map(p=>el('p',p)));
+  text('title',exp.question);
+  const description=$('description');
+  description.replaceChildren(...[].concat(exp.setup).map(parts=>{
+    const paragraph=el('p');
+    paragraph.append(...[].concat(parts));
+    return paragraph;
+  }));
+  if(key==='catalog'){
+    description.append(el('h2','Why the games stopped early'),el('p','All 15 games stopped before the referee could record a final score. In 12 games, Trajectory cut off a reply when the model reached the limit for one answer. In the other three, the game stopped because its remaining text allowance was too small to request another full reply. The models had already played words and earned points. You can replay those moves from the Results tab.'));
+  }
   const methodParagraphs=[].concat(exp.method);
   if(key==='open'&&runs.some(isRetry)){
     methodParagraphs.push('The original run allowed 4,096 output tokens per reply and 32,000 per game. We repeated only interrupted games with 32,768 per reply and 200,000 per game.',
