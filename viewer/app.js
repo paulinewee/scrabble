@@ -167,6 +167,8 @@ function standings(key){
   }else{
     peers.sort((a,b)=>(b.points??-1)-(a.points??-1)||shortModel(a).localeCompare(shortModel(b)));
   }
+  const greedy=key==='permissive'?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
+  if(greedy)peers.push(greedy);
   let rank=0;
   for(const [index,peer] of peers.entries()){
     const tr=el('tr');
@@ -214,6 +216,20 @@ function standings(key){
   if(complete.length){
     const leaders=complete.filter(p=>p.points===complete[0].points);
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
+  }
+  if(greedy){
+    notes.push(el('p','The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models chose from the referee’s shorter list or let the referee play.'));
+    for(const player of hosted){
+      let games=0,wins=0,difference=0;
+      for(const game of player.members||[]){
+        const control=greedy.games.find(g=>g.bag===game.bag);
+        if(game.ending!=='ENV_DONE'||!Number.isFinite(game.points)||!Number.isFinite(control?.points))continue;
+        games++;
+        if(game.points>control.points)wins++;
+        difference+=game.points-control.points;
+      }
+      if(games)findings.append(el('li',shortModel(player)+' beat greedy in '+wins+' of '+games+' finished games and '+(difference===0?'tied on total points.':'scored '+Math.abs(difference)+' '+(difference>0?'more':'fewer')+' points across those games.')));
+    }
   }
   if(key==='ranked' && hosted.length===6 && all.length===6 && all.every(m=>m.ending)){
     const sum=(numbers)=>numbers.reduce((a,b)=>a+b,0);
