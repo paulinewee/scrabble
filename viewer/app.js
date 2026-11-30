@@ -22,8 +22,8 @@ const experiments = {
   permissive:{name:'Three open-weight models play Scrabble, with help',question:'Three open-weight models play Scrabble, with help',
     setup:['In this experiment, the referee finds legal words, works out where they fit on the board and offers the models a list of moves to choose from. I wanted to see how well the models could choose a move after all 15 games in the previous experiment stopped early when the models had to come up with their own words.',
       ['I gave Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash the same five tile orders again. ', el('strong','This time, the referee offered up to seven legal moves each turn.'), ' It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.'],
-      'In this earlier version, a model could type AUTO and the referee would choose its remaining moves. Future games require the model to pick every move. That matters when you read the scores: two models can finish with similar totals even if one chose every word and the other handed over several turns. The replay shows who picked each move.'],
-    method:['A single option is played automatically. An unrecognized complete answer uses the highest-scoring listed move. A player can send AUTO to delegate the rest of its game. The referee also takes over when there is too little allowance left to request another full reply.',
+      'The replay shows the choices on each turn, which move went on the board and who picked it.'],
+    method:['The referee calculates each listed move’s score using the letters already on the board and any bonus squares it covers.',
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
       'The results report assisted game scores and tiles placed. Each replay identifies who chose the move, so you can see how much of the game the model played itself.']},
   catalog:{name:'Three open-weight models play Scrabble badly',question:'Three open-weight models play Scrabble badly',
@@ -222,7 +222,7 @@ function standings(key){
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
   }
   if(greedy){
-    notes.push(el('p','The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models chose from the referee’s shorter list.'+(key==='permissive'?' They could also let the referee play.':'')));
+    notes.push(el('p','The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models received a shorter list of legal moves.'));
     for(const player of hosted){
       let games=0,wins=0,difference=0;
       for(const game of player.members||[]){
