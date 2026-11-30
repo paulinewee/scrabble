@@ -181,7 +181,8 @@ def main():
         nonlocal reserved_input,output
         # Byte counts plus framing are a conservative token reservation for these ASCII prompts.
         allowance=len(rules.encode())+len(prompt.encode())+256
-        if reserved_input+allowance>input_cap or output+reply_cap>output_cap: raise BudgetStop()
+        if reserved_input+allowance>input_cap or output+reply_cap>output_cap:
+            raise assisted.BudgetStop() if permissive else BudgetStop()
         response=client.chat.completions.create(model="policy",x_trajectory_id=tid,
             messages=[dict(role="system",content=rules),dict(role="user",content=prompt)])
         used=response.usage
@@ -197,6 +198,8 @@ def main():
         result=assisted.match(bag,choose,emit) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
         if result["end_condition"] in {"model-token budget","reply cut off before a complete move"}:
             reason="TRUNCATION"
+        elif result["end_condition"]=="no valid model choice":
+            reason="ERROR"
         else:
             client.trajectories.log_reward(tid,name="final_points",value=result["total"],min_value=0,max_value=100000)
             client.trajectories.log_reward(tid,name="tiles_placed",value=result["placed"],min_value=0,max_value=100,weight=0)

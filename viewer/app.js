@@ -22,7 +22,7 @@ const experiments = {
   permissive:{name:'Three open-weight models play Scrabble, with help',question:'Three open-weight models play Scrabble, with help',
     setup:['In this experiment, the referee finds legal words, works out where they fit on the board and offers the models a list of moves to choose from. I wanted to see how well the models could choose a move after all 15 games in the previous experiment stopped early when the models had to come up with their own words.',
       ['I gave Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash the same five tile orders again. ', el('strong','This time, the referee offered up to seven legal moves each turn.'), ' It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.'],
-      'I also let a model hand the rest of its game to the referee. That matters when you read the scores: two models can finish with similar totals even if one chose every word and the other handed over several turns. The replay shows who picked each move.'],
+      'In this earlier version, a model could type AUTO and the referee would choose its remaining moves. Future games require the model to pick every move. That matters when you read the scores: two models can finish with similar totals even if one chose every word and the other handed over several turns. The replay shows who picked each move.'],
     method:['A single option is played automatically. An unrecognized complete answer uses the highest-scoring listed move. A player can send AUTO to delegate the rest of its game. The referee also takes over when there is too little allowance left to request another full reply.',
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
       'The results report assisted game scores and tiles placed. Each replay identifies who chose the move, so you can see how much of the game the model played itself.']},
@@ -68,8 +68,12 @@ const experiments = {
       'For comparison, I also ran a simple computer player that searched for words two to four letters long and always chose the one worth the most points immediately.']}
 };
 experiments.extended={...experiments.catalog,name:'Independent play · larger limits',question:'Can larger limits help the models finish?',method:[...experiments.catalog.method.slice(0,2),'Each model may use up to 65,536 output tokens per reply and 512,000 per game.']};
+experiments.choice={name:'Models choose every move',question:'How well do models play when they choose every move?',
+  setup:['Each model plays the same five tile orders. The referee lists legal moves and their scores. The model chooses a number every turn, even if only one move is available.'],
+  method:['The referee asks again if the reply does not select one listed number. After three invalid replies, a cut-off reply or an exhausted text allowance, the game stops with a partial replay.']};
 function experimentKey(run){
   if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';
+  if(run.spec==='solo-scrabble-permissive-full-bag-v2')return 'choice';
   if(run.spec.startsWith('solo-scrabble-permissive-full-bag'))return 'permissive';
   if(run.spec.startsWith('solo-scrabble-catalog-full-bag'))return 'catalog';
   if(run.spec.startsWith('solo-scrabble-ranked'))return 'ranked';
@@ -80,7 +84,7 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['open','ranked','catalog','extended','permissive'].includes(key);
+const multi = key => ['open','ranked','catalog','extended','permissive','choice'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
 const isRetry = run => run.spec.startsWith('solo-scrabble-open-full-bag-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
@@ -167,7 +171,7 @@ function standings(key){
   }else{
     peers.sort((a,b)=>(b.points??-1)-(a.points??-1)||shortModel(a).localeCompare(shortModel(b)));
   }
-  const greedy=key==='permissive'?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
+  const greedy=['permissive','choice'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
   if(greedy)peers.push(greedy);
   let rank=0;
   for(const [index,peer] of peers.entries()){
@@ -206,7 +210,7 @@ function standings(key){
   const cleared=scored.filter(m=>m.placed===100);
   const interrupted=all.filter(m=>m.ending&&m.ending!=='ENV_DONE');
   const complete=hosted.filter(p=>p.points!=null);
-  const report=el('li',scored.length+' of '+(gameCount(key)*(['catalog','extended','permissive'].includes(key)?3:6))+' games have final scores. '+cleared.length+' used all 100 tiles.'+(interrupted.length?' '+interrupted.length+(interrupted.length===1?' game ended':' games ended')+' early without a final score.':''));
+  const report=el('li',scored.length+' of '+(gameCount(key)*(['catalog','extended','permissive','choice'].includes(key)?3:6))+' games have final scores. '+cleared.length+' used all 100 tiles.'+(interrupted.length?' '+interrupted.length+(interrupted.length===1?' game ended':' games ended')+' early without a final score.':''));
   const live=all.filter(m=>!m.ending).length;
   if(live)report.append(' '+live+(live===1?' game is':' games are')+' still in progress.');
   const findings=el('ul');
@@ -218,7 +222,7 @@ function standings(key){
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
   }
   if(greedy){
-    notes.push(el('p','The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models chose from the referee’s shorter list or let the referee play.'));
+    notes.push(el('p','The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models chose from the referee’s shorter list.'+(key==='permissive'?' They could also let the referee play.':'')));
     for(const player of hosted){
       let games=0,wins=0,difference=0;
       for(const game of player.members||[]){
@@ -479,7 +483,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=isRetry(run)||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:key==='permissive'?100000:null;
+  const input=isRetry(run)||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['permissive','choice'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -567,7 +571,7 @@ function draw(previous=null) {
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
   standings(key);
   if(currentView==='details')drawDetails();
-  const n=final?.length||((['open','catalog','extended','permissive'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
+  const n=final?.length||((['open','catalog','extended','permissive','choice'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
   text('title',exp.question);
   const description=$('description');
   description.replaceChildren(...[].concat(exp.setup).map(parts=>{
@@ -642,7 +646,7 @@ function draw(previous=null) {
   if (row.outcome.bingo) words.push('All seven tiles +50');
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
-  if(key==='permissive'){
+  if(['permissive','choice'].includes(key)){
     const sources={'model menu choice':'The model chose this move from the menu.',
       'only legal menu option':'The referee played the only listed move.',
       'model delegated to referee':'The model delegated this move to the referee.',

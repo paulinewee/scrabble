@@ -4,13 +4,11 @@ from collections import Counter
 
 from fullbag import as_option, end_menu
 from openplay import BudgetStop, SEEDS, Coach, Game, load_words
-from strategy import greedy, menu
+from strategy import menu
 
 LIMITS = (100_000, 128_000, 32_768)
-RULES = ("Pick a legal Scrabble move from the menu. Return just its number or listed word. "
-         "You may rank options, e.g. 2, 1, 3. The first recognized option wins. "
-         "AUTO delegates this and future turns to the highest-scoring menu option. "
-         "Aim to use all tiles and score points. No explanation needed.")
+RULES = ("Choose a legal Scrabble move every turn, even when the list contains one option. "
+         "Reply with the number of your chosen move. Aim to maximize your final score.")
 
 
 def select_option(raw, options):
@@ -27,7 +25,6 @@ def match(bag, choose, emit):
     game = Game(SEEDS[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
-    delegated = None
     exchanges = turn = 0
     emit("bag-start", dict(bag=bag, initial=game.state()))
     while game.rack:
@@ -40,37 +37,35 @@ def match(bag, choose, emit):
             end = "no legal placement or exchange" if exchanges < 6 else "six consecutive exchanges"
             break
         before = game.state()
-        selected = greedy(options)
+        listing = "\n".join(f"{i}. {o['command']} | +{o['points']} | keep {o['leave'] or 'none'}"
+                            for i, o in enumerate(options, 1))
+        prompt = (f"Turn {turn+1}. Rack {before['rack']}. Bag count {len(game.bag)}. "
+                  f"Score {game.score}.\n{game.diagram()}\n{listing}")
         attempts = []
-        if len(options) == 1:
-            source = "only legal menu option"
-        elif delegated:
-            source = delegated
-        else:
-            prompt = (f"Turn {turn+1}. Rack {before['rack']}. Bag count {len(game.bag)}. "
-                      f"Score {game.score}.\n{game.diagram()}\n" +
-                      "\n".join(f"{i}. {o['command']} | +{o['points']} | keep {o['leave'] or 'none'}"
-                                for i, o in enumerate(options, 1)))
+        selected = None
+        end = "no valid model choice"
+        for _ in range(3):
             try:
                 raw, finish = choose(RULES, prompt)
             except BudgetStop:
-                delegated = source = "remaining allowance: referee choice"
-            else:
-                attempts.append(dict(raw=raw, finish=finish))
-                if finish in {"length", "max_tokens"}:
-                    end = "reply cut off before a complete move"
-                    break
-                if finish != "stop":
-                    raise RuntimeError(f"Unexpected provider ending: {finish}")
-                if raw.strip().upper().strip(".") == "AUTO":
-                    delegated = source = "model delegated to referee"
-                else:
-                    choice = select_option(raw, options)
-                    if choice:
-                        selected, source = choice, "model menu choice"
-                    else:
-                        source = "unrecognized answer: referee choice"
-                        attempts[-1]["error"] = "No listed option recognized."
+                end = "model-token budget"
+                break
+            attempts.append(dict(raw=raw, finish=finish))
+            if finish in {"length", "max_tokens"}:
+                end = "reply cut off before a complete move"
+                break
+            if finish != "stop":
+                raise RuntimeError(f"Unexpected provider ending: {finish}")
+            pick = raw.strip()
+            if pick in {str(i) for i in range(1, len(options)+1)}:
+                selected = options[int(pick)-1]
+                break
+            attempts[-1]["error"] = "Reply with one listed move number."
+            prompt += "\nPlease choose one listed number."
+        if selected is None:
+            emit("interrupted-choice", dict(turn=turn+1, attempts=attempts, reason=end))
+            break
+        source = "model menu choice"
         command = selected["command"]
         outcome = game.play(command)
         game.check()

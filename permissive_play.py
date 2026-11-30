@@ -4,7 +4,7 @@ from catalog_comparison import MODELS, BAGS
 from retry_unfinished import ensure_ready, connect, LINKS
 from permissive import LIMITS
 
-NAME = "solo-scrabble-permissive-full-bag-v1"
+NAME = "solo-scrabble-permissive-full-bag-v2"
 PILOT = "Permissive Play · diagnostic"
 CAP = 6.77
 
@@ -18,7 +18,7 @@ def main(batch):
     if bound > CAP:
         raise RuntimeError(f"Pilot and batch model-token bound ${bound:.2f} exceeds ${CAP}.")
     print(f"Pilot plus batch model-token bound: ${bound:.4f}", flush=True)
-    bid = ensure_ready(client, BAGS, NAME, "Permissive Play: legal menus and attributed referee assistance on five matched bags.",
+    bid = ensure_ready(client, BAGS, NAME, "Permissive Play: legal menus with every move selected by the model on five matched bags.",
                        command="python /app/openplay.py --permissive")
     existing = {r.display_name:r for r in client.evals.runs.list(bid)}
     if batch:
