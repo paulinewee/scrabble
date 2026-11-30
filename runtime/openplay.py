@@ -73,6 +73,7 @@ def resolve(game,raw):
     return best.command,source
 
 RANKED_NAME = "solo-scrabble-ranked-full-bag-v1"
+EXTENDED_LIMITS = (200_000, 512_000, 65_536)
 RETRY_LIMITS = (200_000, 200_000, 32_768)
 RANKED_LIMITS = (200_000, 120_000, 12_000)
 RANKED_RULES = """Play solo English Scrabble. Maximize your final score and try to place all 100 tiles. Choose your own words. Reply with one to three commands, one per line, in your preferred order. Put your favorite first. The game plays the first legal command. You may send just one. Give the commands directly.
@@ -165,6 +166,8 @@ def main():
     retry = "--retry" in sys.argv
     limits = RETRY_LIMITS if retry else (INPUT_LIMIT, OUTPUT_LIMIT, PER_CALL)
     input_cap, output_cap, reply_cap = RANKED_LIMITS if ranked else limits
+    if "--extended" in sys.argv:
+        input_cap, output_cap, reply_cap = EXTENDED_LIMITS
     permissive = "--permissive" in sys.argv
     if permissive:
         import permissive as assisted

@@ -19,52 +19,54 @@ for (const [kind, pairs] of Object.entries({TW:[[0,0],[0,7]],DW:[[1,1],[2,2],[3,
   }
 }
 const experiments = {
-  permissive:{name:'Permissive Play',question:'Permissive Play',
-    setup:['Can Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash finish more games when the referee offers legal moves? Each plays the same five starting bags as in the independent word-choice experiment.',
+  permissive:{name:'Can Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash finish more games when the referee offers legal moves?',question:'Can Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash finish more games when the referee offers legal moves?',
+    setup:['Each model plays the same five starting bags as in the independent word-choice experiment.',
       'Each turn shows up to seven legal moves with their scores and the letters left on the rack. A player can give a number, name a listed word, or rank several options. The referee uses the first choice it recognizes.'],
     method:['A single option is played automatically. An unrecognized complete answer uses the highest-scoring listed move. A player can send AUTO to delegate the rest of its game. The referee also takes over when there is too little allowance left to request another full reply.',
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
       'The results report assisted game scores and tiles placed. Each replay identifies who chose the move, so you can see how much of the game the model played itself.']},
-  catalog:{name:'Inkling and DeepSeek choose their own words',question:'How do Inkling and DeepSeek play the same five games?',
+  catalog:{name:'Independent play · Inkling and DeepSeek',question:'How do Inkling and DeepSeek play the same five games?',
     setup:['Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash each play five games alone. I give them the same five tile orders that the first six models played, so you can compare how different players handle the same opening rack.',
       'Each model chooses its own word. It may choose the starting square and direction too. If it names only the word, the game finds the highest-scoring legal place for that word. The goal is to score as many points as possible by the end of the game.'],
     method:['The game gives each model seven letters and draws replacements after a play. Players can skip a turn or trade letters.',
       'After an illegal move, the game explains the problem and allows two more tries without suggesting words. Six scoreless turns in a row end the game.',
       'Each model may use up to 32,768 output tokens per reply and 200,000 per game. We record its points at a normal finish and count how many tiles it placed.']},
-  ranked:{name:'Six models can give backup words',question:'Can all six models finish if they can give backup moves?',
+  ranked:{name:'Backup word choices',question:'Can all six models finish if they can give backup moves?',
     setup:['Claude Opus 5.5, GPT-6 Astra, Gemini 3.1 Pro, GPT-6.1 Sol, Kimi K3 and GLM 5.3 each play one full game. Every player draws the same starting letters as in game 1 of the previous six-model experiment.',
       'Each player can send one, two or three moves, with its favorite first. The game tries them in that order and plays the first one the rules allow. A model can choose a word and a square, or ask the game to find the best square for its word. The game supplies no words.'],
     method:['Eight of the previous 30 games stopped when a single reply reached its length limit. Four more stopped at the allowance for the whole game.',
       'This time a reply can use up to 12,000 tokens and a game can use up to 120,000 output tokens. Tokens are the pieces of text the platform counts, including internal model work when billed.',
       'If all proposed moves fail, the model sees the reasons and can try again twice. The final score counts at a normal end, including a game that stalls. We also report whether the model placed all 100 tiles.',
       'Repeating one bag tests whether this setup works. It gives us one score per player.']},
-  open: {name:'Six models choose their own words',question:'Who earns the most points when each model chooses its own words?',
+  open: {name:'Independent play · six models',question:'Who earns the most points when each model chooses its own words?',
     setup:['Claude Opus 5.5, GPT-6 Astra, Gemini 3.1 Pro, GPT-6.1 Sol, Kimi K3 and GLM 5.3 each play solo Scrabble five times. They play alone. We compare their scores afterward.',
       'For game 1, I shuffle 100 tiles once and give every model its own copy of that order. They all draw the same first seven letters. From there, a model that uses four tiles draws four replacements, while a model that uses two draws only two. I use a different starting order for each of the other four games.',
       'On each turn the model names the word it wants to play. It can also say exactly where to put it. If it gives only the word, the game searches the board for the place where that word earns the most points. The game never suggests a word in this experiment.'],
     method:['A model may trade letters or skip a turn. If it tries a move the rules forbid, the game tells it what went wrong and gives it two more tries.',
       'We record how many points the model earned and how many of its 100 tiles it used. Six turns in a row without scoring end a stalled game. A model can also run out of its allowance for reading and writing messages; in that case you can watch the moves it made, but we leave its final score blank.',
       'The computer player labeled “Greedy” can search the whole word list on every turn. It takes the move worth the most points right away.']},
-  full: {name:'Qwen plays until it uses its tiles',question:'Can Qwen use all 100 tiles in a single game?',
+  full: {name:'Qwen · full game',question:'Can Qwen use all 100 tiles in a single game?',
     setup:['Qwen 3.6 35B is the AI player. I give it an empty board and seven letters. Each turn, the game shows Qwen several words it can legally play, where each word would go, and how many points it would earn. Qwen picks one.',
       'The board stays in place for the whole game. If Qwen uses three letters, it keeps its other four and draws three more. Even after the bag empties, Qwen keeps playing until it uses the letters it is holding or gets stuck. I give a second computer player the same starting order of tiles. That player always picks the move worth the most points this turn.'],
     method:['Once Qwen can see all the letters it has left, the game checks whether a move leaves a way to play every remaining tile. When it finds such moves, it offers those choices.',
       'The other computer player gets the same help. I compare their final scores and check whether either player used all 100 tiles.']},
-  menu: {name:'Qwen chooses from suggested moves',question:'What happens if Qwen can focus on choosing a move?',
+  menu: {name:'Qwen · suggested words',question:'What happens if Qwen can focus on choosing a move?',
     setup:['In the first experiment, Qwen often lost a turn because it wrote a word or a position the game could not accept. Here I give Qwen a numbered list of moves that the game has already checked. Its job is to choose the one that will help it score the most points by the end.',
       'Suppose one choice scores 24 points and uses an S. Another scores 20 and lets Qwen keep the S. Qwen can take fewer points today if it thinks it can use that S to make a better word later. A second computer player always takes the highest score available right now. I call that rule “greedy.”',
       'Each player gets eight turns per game. In the first three games, I reuse the starting tile orders from Qwen’s first experiment. In the next six, I give both players tile orders Qwen has never played in these tests. Those six games give us a fairer test of whether Qwen’s choices help.'],
     method:['For each move, both players can see the board, their seven letters, the points each choice earns and the letters they would keep. Neither player can see the next draw.',
       'I add up the points each player earns in games 4 through 9 and compare the two totals.',
       'The first attempt stopped before Qwen made a move because I allowed too little space for its answer. I raised that limit for the second attempt.']},
-  free: {name:'Qwen tries writing its own moves',question:'Can Qwen play Scrabble by sending written instructions?',
+  free: {name:'Qwen · first games',question:'Can Qwen play Scrabble by sending written instructions?',
     setup:['I started with one AI model called Qwen 3.6 35B. I gave it an empty Scrabble board and seven letters. To make a move, Qwen had to tell the game three things: which word to spell, which square to start on, and whether to write the word across or down.',
       'Here’s what happened on its very first turn. Qwen wrote “G8 ZOO.” It gave a square and a word but left out the direction. The game asked Qwen to try again and showed it a few moves it could make. Qwen chose ZONE across, and the game gave it 26 points.',
       'I let Qwen take eight turns on that same board. Then I cleared the board, shuffled the letters in a different order and started another game. Qwen played three games in all. After the first and second games, I asked Qwen to write itself one piece of advice and showed it that advice the next time it played.'],
     method:['If Qwen sent two moves in a row that the game could not accept, it earned zero points for that turn and play continued.',
       'For comparison, I also ran a simple computer player that searched for words two to four letters long and always chose the one worth the most points immediately.']}
 };
+experiments.extended={...experiments.catalog,name:'Independent play · larger limits',question:'Can larger limits help the models finish?',method:[...experiments.catalog.method.slice(0,2),'Each model may use up to 65,536 output tokens per reply and 512,000 per game.']};
 function experimentKey(run){
+  if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';
   if(run.spec.startsWith('solo-scrabble-permissive-full-bag'))return 'permissive';
   if(run.spec.startsWith('solo-scrabble-catalog-full-bag'))return 'catalog';
   if(run.spec.startsWith('solo-scrabble-ranked'))return 'ranked';
@@ -75,7 +77,7 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['open','ranked','catalog','permissive'].includes(key);
+const multi = key => ['open','ranked','catalog','extended','permissive'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
 const isRetry = run => run.spec.startsWith('solo-scrabble-open-full-bag-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
@@ -199,7 +201,7 @@ function standings(key){
   const cleared=scored.filter(m=>m.placed===100);
   const interrupted=all.filter(m=>m.ending&&m.ending!=='ENV_DONE');
   const complete=hosted.filter(p=>p.points!=null);
-  const report=el('li',scored.length+' of '+(gameCount(key)*(['catalog','permissive'].includes(key)?3:6))+' games have final scores. '+cleared.length+' used all 100 tiles.'+(interrupted.length?' '+interrupted.length+(interrupted.length===1?' game ended':' games ended')+' early without a final score.':''));
+  const report=el('li',scored.length+' of '+(gameCount(key)*(['catalog','extended','permissive'].includes(key)?3:6))+' games have final scores. '+cleared.length+' used all 100 tiles.'+(interrupted.length?' '+interrupted.length+(interrupted.length===1?' game ended':' games ended')+' early without a final score.':''));
   const live=all.filter(m=>!m.ending).length;
   if(live)report.append(' '+live+(live===1?' game is':' games are')+' still in progress.');
   const findings=el('ul');
@@ -284,7 +286,7 @@ function remember() {
 function side() {
   const groups=$('experiments'),nav=$('runs');
   groups.replaceChildren();nav.replaceChildren();
-  const archived=new Set(['full','menu','free']);
+  const archived=new Set(['ranked','full','menu','free']);
   const keys=new Set(runs.map(experimentKey).filter(key=>!archived.has(key)));
   for(const key of keys){
     const members=runs.filter(r=>experimentKey(r)===key);
@@ -293,7 +295,7 @@ function side() {
     btn.onclick=()=>{showView('overview');select(members.find(r=>r.recorded>0)||members[0]);};groups.append(btn);
   }
   const archive=el('details');
-  archive.append(el('summary','Earlier Qwen experiments'));
+  archive.append(el('summary','Earlier experiments'));
   archive.open=!!active&&archived.has(experimentKey(active));
   for(const key of archived){
     const run=runs.find(r=>experimentKey(r)===key&&r.recorded>0);
@@ -468,7 +470,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=isRetry(run)||['ranked','catalog'].includes(key)?200000:key==='open'?300000:key==='permissive'?100000:null;
+  const input=isRetry(run)||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:key==='permissive'?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -556,7 +558,7 @@ function draw(previous=null) {
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
   standings(key);
   if(currentView==='details')drawDetails();
-  const n=final?.length||((['open','catalog','permissive'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
+  const n=final?.length||((['open','catalog','extended','permissive'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
   text('title',exp.question);$('description').replaceChildren(...[].concat(exp.setup).map(p=>el('p',p)));
   const methodParagraphs=[].concat(exp.method);
   if(key==='open'&&runs.some(isRetry)){

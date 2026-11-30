@@ -112,7 +112,8 @@
 #meanings a,.text-link{color:var(--green);text-underline-offset:2px}
 .text-link{display:block;padding:0;margin-top:6px;text-decoration:underline;text-align:left}
 
-#view-tabs {display:flex;gap:12px;margin:12px 0 16px;border-bottom:1px solid #ced7ce;}
+html{scrollbar-gutter:stable}
+#view-tabs {display:grid;grid-template-columns:repeat(3,5.2em);gap:12px;margin:12px 0 16px;border-bottom:1px solid #ced7ce;}
 #view-tabs button {padding:6px 3px;border-bottom:2px solid transparent;color:var(--muted);}
 #view-tabs button[aria-selected=true] {border-bottom-color:var(--green);color:var(--green);font-weight:600;}
 #word-search {margin-top:20px}
@@ -213,3 +214,11 @@ main,.replay-detail{min-width:0}
 #run-inspector .technical-facts{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
 #run-inspector dd{margin:0;text-align:right;max-width:20ch;font-variant-numeric:tabular-nums}
 #details th button,#standings th button {padding:1px 0;text-align:left;font-weight:inherit}
+
+.sidebar nav button,.sidebar nav summary{padding-inline:0;text-align:left}
+.sidebar nav details{width:100%}
+.sidebar nav summary{display:block;list-style:none}
+.sidebar nav summary::-webkit-details-marker{display:none}
+.sidebar nav summary::after{content:" ▸"}
+.sidebar nav details[open]>summary::after{content:" ▾"}
+@media(max-width:760px){.sidebar #experiments,.sidebar #runs{display:block}}
