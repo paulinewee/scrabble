@@ -579,7 +579,11 @@ function draw(previous=null) {
     return paragraph;
   }));
   if(key==='catalog'){
-    description.append(el('h2','Why the games stopped early'),el('p','All 15 games stopped before the referee could record a final score. In 12 games, Trajectory cut off a reply when the model reached the limit for one answer. In the other three, the game stopped because its remaining text allowance was too small to request another full reply. The models had already played words and earned points. You can replay those moves from the Results tab.'));
+    const heading=el('h2','Open-ended is a difficult format');
+    heading.style.marginBlockStart='20px';
+    description.append(heading,
+      el('p','All 15 games stopped before the referee could record a final score. In 12 games, Trajectory cut off a reply when the model reached the limit for one answer. In the other three, the game stopped because its remaining text allowance was too small to request another full reply. The models had already played words and earned points.'),
+      el('p','I had started out with open-ended because I felt like it was a more accurate representation of what the models would “freely choose” without bias — after all, you and I don’t pick from multiple choice options when we play Scrabble, we have to come up with the words ourselves. But given the poor performance and the difficulties of banging up against text limits, I decided to try a new mode for the next experiment: offering up choices to models and seeing what they pick.'));
   }
   const methodParagraphs=[].concat(exp.method);
   if(key==='open'&&runs.some(isRetry)){
