@@ -164,13 +164,10 @@ function standings(key){
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
   let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard).map(rankedScorecard);
-  if(key==='open'){
-    peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
-  }else{
-    peers.sort((a,b)=>(b.points??-1)-(a.points??-1)||shortModel(a).localeCompare(shortModel(b)));
-  }
   const greedy=['everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
   if(greedy)peers.push(rankedScorecard(greedy));
+  peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
+  head.children[columns.indexOf('Average')].setAttribute('aria-sort','descending');
   let rank=0;
   for(const [index,peer] of peers.entries()){
     const tr=el('tr');
@@ -502,12 +499,18 @@ function drawDetails(){
   if(counted.length!==records.length)panel.append(el('p','Usage is available for '+counted.length+' of '+records.length+' recorded attempts. The totals include those attempts only.'));
   panel.append(el('h3','Usage by model'));
   const scroll=el('div',undefined,'usage-scroll'),table=el('table'),head=el('tr');
-  for(const h of ['Model','Recorded attempts','Replies','Input tokens','Output tokens'])head.append(el('th',h));
+  for(const h of ['Model','Recorded attempts','Replies','Input tokens','Output tokens','Total tokens'])head.append(el('th',h));
+  head.lastElementChild.setAttribute('aria-sort','descending');
   table.append(head);
-  for(const group of models.values()){
-    const tr=el('tr'),name=el('th'),button=el('button',shortModel(group[0])),u=measurements(group);
+  const usageRows=Array.from(models.values(),group=>{
+    const u=measurements(group);
+    return {group,u,total:u.input==null||u.output==null?null:u.input+u.output};
+  });
+  usageRows.sort((a,b)=>(b.total??-1)-(a.total??-1)||shortModel(a.group[0]).localeCompare(shortModel(b.group[0])));
+  for(const {group,u,total} of usageRows){
+    const tr=el('tr'),name=el('th'),button=el('button',shortModel(group[0]));
     button.onclick=()=>openInspector(key,group[0]);name.scope='row';name.append(button);
-    tr.append(name,...[group.length,u.replies,u.input,u.output].map(v=>el('td',countText(v))));table.append(tr);
+    tr.append(name,...[group.length,u.replies,u.input,u.output,total].map(v=>el('td',countText(v))));table.append(tr);
   }
   scroll.append(table);panel.append(scroll,el('h3','How the game was run'));
   const exp=experiment(active);
