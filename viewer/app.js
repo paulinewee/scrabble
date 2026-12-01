@@ -321,7 +321,7 @@ function side() {
   }
   if(archive.children.length>1)groups.append(archive);
   for(const [link,selected] of [['home-link',atHome],['boards-link',atBoards],['solo-link',atPlay]]){
-    if(selected)$(link).setAttribute('aria-current','page');else $(link).removeAttribute('aria-current');
+    if(selected)$(link)?.setAttribute('aria-current','page');else $(link)?.removeAttribute('aria-current');
   }
   if(atHome){
     const list=$('home-experiments');list.replaceChildren();
@@ -338,7 +338,7 @@ async function get(url) {
   return response.json();
 }
 async function select(run,game,turn,background=false) {
-  atPlay=false;$('personal').hidden=true;
+  atPlay=false;$('personal')?.setAttribute('hidden','');
   atBoards=false;$('boards').hidden=true;
   atHome=false;$('home').hidden=true;
   if(!background){stopPlayback();paused=false;followEnd=!turn;}
@@ -775,7 +775,7 @@ async function load(quiet=false) {
 $('sync').onclick=async()=>{try{const r=await fetch('/api/sync',{method:'POST'});if(!r.ok)throw Error('Sync request failed');await load();}catch(err){text('sync-status',err.message);}};
 function showHome(){
   hideWordTip();
-  atPlay=false;$('personal').hidden=true;
+  atPlay=false;$('personal')?.setAttribute('hidden','');
   atBoards=false;$('boards').hidden=true;
   ++generation;stopPlayback();paused=false;atHome=true;active=null;$('home').hidden=false;$('content').hidden=true;$('empty').hidden=true;
   history.replaceState(null,'','#home');side();window.scrollTo(0,0);
@@ -845,7 +845,7 @@ function showPersonal(){
 }
 window.addEventListener('hashchange',()=>{
   if(location.hash==='#play'){showPersonal();return;}
-  atPlay=false;$('personal').hidden=true;
+  atPlay=false;$('personal')?.setAttribute('hidden','');
   if(location.hash==='#boards'){
     ++generation;stopPlayback();hideWordTip();active=null;atHome=false;atBoards=true;
     $('home').hidden=true;$('content').hidden=true;$('empty').hidden=true;$('boards').hidden=false;
