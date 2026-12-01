@@ -1,10 +1,14 @@
-"""Run Jev on the five tile orders already played by the greedy reference."""
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["trajectory-sdk==0.11.5"]
+# ///
+"""Run with uv run jev_vs_greedy.py to use the decision SDK in isolation."""
 from decimal import Decimal
 from catalog_comparison import BAGS
 from retry_unfinished import ensure_ready, connect, LINKS
 from permissive import RETRY_LIMITS
 
-NAME = "solo-scrabble-permissive-full-bag-jev-v1"
+NAME = "solo-scrabble-permissive-full-bag-jev-decision-v1"
 MODEL = "typesafe/jev-1.14"
 
 
@@ -16,7 +20,7 @@ def main():
     if ceiling > Decimal("0.0273"):
         raise RuntimeError(f"Jev pricing exceeds the five-game budget: ${ceiling}")
     bid = ensure_ready(client, BAGS, NAME, "Jev chooses legal moves on the five greedy reference tile orders, with visible output budgets and labeled random fallbacks.",
-                       command="python /app/openplay.py --permissive --random-on-output-limit")
+                       command="python /app/jev_decision.py", decision=True)
     runs = [r for r in client.evals.runs.list(bid) if r.base_model_slug == MODEL]
     if len(runs) > 1:
         raise RuntimeError("More than one Jev evaluation already exists.")

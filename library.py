@@ -114,12 +114,16 @@ def check_openplay(turns,summary,bag):
 def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,ended=False):
     turns=[]
     notes={}
+    decisions=[]
     summary=None
     for event in c.trajectories.list_events(tid):
         key=event.event_id
         if key.startswith("g") and "-t" in key:
             content=payload(event.event,"attempts")
             if content: turns.append(content)
+        elif key.startswith("decision-"):
+            record=payload(event.event,"question")
+            if record: decisions.append(record)
         elif key=="series-result":
             summary=payload(event.event,"totals")
         elif key.startswith("note-"):
@@ -149,6 +153,15 @@ def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,en
         elif summary:
             # New experiment versions can use other seeds or horizons.
             assert sum(summary["totals"])==summary["total"]
+    if decisions:
+        calls=[]
+        for d in sorted(decisions,key=lambda entry:entry["call"]):
+            calls.append(dict(game=open_bag,turn=int(d["input"].split()[1].rstrip(".")),step=d["call"],
+                kind="move",finish="stop",usage=d["usage"],messages=[
+                    dict(role="user",text=json.dumps({"input":d["input"],"questions":[d["question"]]},ensure_ascii=False,indent=2)),
+                    dict(role="assistant",text=d["choice"])]))
+        data["usage"]=[call["usage"] for call in calls]
+        save(path.with_name("conversation.json"),dict(instructions=[],calls=calls,finished=bool(data.get("ending"))))
     save(path,data)
 
 def sync():
@@ -175,7 +188,10 @@ def sync_locked():
             data=json.loads(path.read_text())
         archive=path.with_name("conversation.json")
         if not (archive.exists() and data.get("ending") and json.loads(archive.read_text()).get("finished")):
-            conversation=read_calls(c,tid,bag)
+            if data.get("usage") and spec.name.endswith("jev-decision-v1") and archive.exists():
+                conversation=json.loads(archive.read_text())
+            else:
+                conversation=read_calls(c,tid,bag)
             save(archive,dict(conversation,finished=bool(data.get("ending"))))
         summary=data.get("summary") or {}
         moves=data.get("turns",[])

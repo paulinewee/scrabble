@@ -71,9 +71,9 @@ experiments.outputBudget={name:'Multiple-choice Scrabble with a visible token bu
 experiments.jev={name:'Jev vs greedy',question:'Can Jev beat greedy at solo Scrabble?',
   setup:['Jev 1.14 and the greedy computer each play five games. In each game they start with the same seven letters and draw from the same tile order. Jev picks from up to seven legal moves. Greedy searches the whole dictionary and takes the move that earns the most points immediately.',
     'Compare the two scores in each game column. The total shows who earned more across all five games.'],
-  method:experiments.outputBudget.method};
+  method:['Jev selects a numbered move through Trajectory’s decision interface. The referee places the word and presents the next board. If only one legal move appears, Jev can confirm it or request the list again. The scoreboard counts a final score only when the game ends under its rules.']};
 function experimentKey(run){
-  if(run.spec==='solo-scrabble-permissive-full-bag-jev-v1')return 'jev';
+  if(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-'))return 'jev';
   if(run.spec==='solo-scrabble-permissive-full-bag-v3')return 'outputBudget';
   if(run.spec==='solo-scrabble-permissive-full-bag-v2'||run.spec.startsWith('solo-scrabble-permissive-full-bag-retry-'))return 'everyone';
   if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';

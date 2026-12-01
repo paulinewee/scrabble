@@ -10,26 +10,28 @@ BATCHES = {
 }
 ORIGINAL = "solo-scrabble-open-full-bag-v1"
 
-def ensure_ready(client, bags, name=None, description=None, command="python /app/openplay.py --retry"):
+def ensure_ready(client, bags, name=None, description=None, command="python /app/openplay.py --retry", *, decision=False):
     name=name or "solo-scrabble-open-full-bag-retry-1-games-"+"-".join(map(str,bags))
     description=description or "Replay interrupted games from the original word-choice comparison with larger reply and game allowances."
-    specs=[b for b in client.benchmarks.list(search=name,latest_only=False) if b.agent_id==AGENT and b.name==name]
+    api = client.specs if decision else client.benchmarks
+    specs=[b for b in api.list(search=name,latest_only=False) if b.agent_id==AGENT and b.name==name]
     if len(specs)>1: raise RuntimeError(f"Multiple matching specs for {name}: {[b.bench_id for b in specs]}")
     if specs:
         bid=specs[0].bench_id
     else:
         bench=BenchmarkSpec(name=name,description=description,
-            runtime=DockerfileBuild("Dockerfile"),tasks=[TaskSpec(name=f"bag-{n}",split="test",env_vars={"BAG_NUMBER":str(n)},
+            runtime=DockerfileBuild("Dockerfile.jev" if decision else "Dockerfile"),
+            **({"benchmark_type":"decision"} if decision else {}),tasks=[TaskSpec(name=f"bag-{n}",split="test",env_vars={"BAG_NUMBER":str(n)},
             run_command=command) for n in bags])
         bid=push(client,bench,agent_id=AGENT,root=ROOT/"runtime",build_images=False).bench_id
     print("SPEC",bags,bid,LINKS.spec(AGENT,bid),flush=True)
-    if not client.benchmarks.retrieve_readiness(bid).ready:
-        images=list(client.benchmarks.images.list(bid))
-        if not any(i.build_status in {"queued","building"} for i in images):client.benchmarks.images.build(bid)
-    while any(i.build_status in {None,"pending","queued","building"} for i in client.benchmarks.images.list(bid)):
+    if not api.retrieve_readiness(bid).ready:
+        images=list(api.images.list(bid))
+        if not any(i.build_status in {"queued","building"} for i in images):api.images.build(bid)
+    while any(i.build_status in {None,"pending","queued","building"} for i in api.images.list(bid)):
         time.sleep(5)
-    if not client.benchmarks.retrieve_readiness(bid).ready:raise RuntimeError(f"Runtime not ready for {bid}.")
-    tasks=list(client.benchmarks.tasks.list(bid))
+    if not api.retrieve_readiness(bid).ready:raise RuntimeError(f"Runtime not ready for {bid}.")
+    tasks=list(api.tasks.list(bid))
     assert sorted(int(t.env_vars["BAG_NUMBER"]) for t in tasks)==list(bags) and all(t.split=="test" for t in tasks)
     print("READY",bid,len(tasks),"test tasks",flush=True)
     return bid
