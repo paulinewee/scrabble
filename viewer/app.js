@@ -8,16 +8,6 @@ const el = (tag, text, cls) => {
   return node;
 };
 const text = (id, value) => { $(id).textContent = value; };
-const values = {};
-for (const [pts, letters] of [[1,'EAIONRTLSU'],[2,'DG'],[3,'BCMP'],[4,'FHVWY'],[5,'K'],[8,'JX'],[10,'QZ'],[0,'?']]) {
-  for (const letter of letters) values[letter] = pts;
-}
-const premium = new Map();
-for (const [kind, pairs] of Object.entries({TW:[[0,0],[0,7]],DW:[[1,1],[2,2],[3,3],[4,4],[7,7]],TL:[[1,5],[5,5]],DL:[[0,3],[2,6],[3,7],[6,6]]})) {
-  for (const [a,b] of pairs) for (const [r,c] of [[a,b],[b,a]]) {
-    for (const y of [r,14-r]) for (const x of [c,14-c]) premium.set(y*15+x,kind);
-  }
-}
 const experiments = {
   permissive:{name:'Three open-weight models play multiple-choice Scrabble, better',question:'Three open-weight models play multiple-choice Scrabble, better',
     setup:['In this experiment, the referee finds legal words, works out where they fit on the board and offers the models a list of moves to choose from. I wanted to see how well the models could choose a move after all 15 games in the previous experiment stopped early when the models had to come up with their own words.',
@@ -270,8 +260,9 @@ function standings(key){
 let runs=[], active=null, data={}, position=0, generation=0, refreshing=false;
 let seenStatus='', indexSignature='', timer=null, replayGame=null, followEnd=true;
 const hash = new URLSearchParams(location.hash.slice(1));
+let atPlay=location.hash==='#play';
 let atBoards=location.hash==='#boards';
-let atHome=!atBoards&&!hash.has('run')&&!hash.has('experiment');
+let atHome=!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
@@ -329,7 +320,7 @@ function side() {
     button.onclick=()=>{showView('overview');select(run);};archive.append(button);
   }
   if(archive.children.length>1)groups.append(archive);
-  for(const [link,selected] of [['home-link',atHome],['boards-link',atBoards]]){
+  for(const [link,selected] of [['home-link',atHome],['boards-link',atBoards],['solo-link',atPlay]]){
     if(selected)$(link).setAttribute('aria-current','page');else $(link).removeAttribute('aria-current');
   }
   if(atHome){
@@ -347,6 +338,7 @@ async function get(url) {
   return response.json();
 }
 async function select(run,game,turn,background=false) {
+  atPlay=false;$('personal').hidden=true;
   atBoards=false;$('boards').hidden=true;
   atHome=false;$('home').hidden=true;
   if(!background){stopPlayback();paused=false;followEnd=!turn;}
@@ -477,6 +469,7 @@ function experimentRecords(key){
 function endingText(entry){
   if(entry.ending==='ENV_DONE')return entry.end_condition==='all 100 tiles placed'?'Used all 100 tiles':
     entry.end_condition?.includes('scoreless')?'Six turns without scoring':'Finished';
+  if(entry.end_condition==='no valid model choice')return 'Three replies failed the number-only format';
   if(entry.end_condition==='model-token budget')return 'Reached the game’s token allowance';
   if(['length','max_tokens'].includes(entry.usage?.finish)||entry.end_condition==='reply cut off before a complete move')return 'Reached the reply length limit';
   if(entry.ending)return 'Stopped early ('+entry.ending.toLowerCase().replaceAll('_',' ')+')';
@@ -721,7 +714,7 @@ $('speed').onchange=()=>{if(timer)startPlayback(true);};
 function scrub(i){stopPlayback();paused=false;followEnd=false;go(i);}
 $('prev').onclick=()=>scrub(position-1);$('next').onclick=()=>scrub(position+1);
 $('turn').onchange=e=>scrub(data.turns.findIndex(t=>t.game===data.turns[position].game&&t.turn===Number(e.target.value)));
-document.addEventListener('keydown',e=>{if(atHome||$('results').hidden||e.target.closest('#board')||e.target.matches('select,input,textarea'))return;if(e.key==='ArrowLeft')scrub(position-1);if(e.key==='ArrowRight')scrub(position+1);});
+document.addEventListener('keydown',e=>{if(atPlay||atHome||$('results').hidden||e.target.closest('#board')||e.target.matches('select,input,textarea'))return;if(e.key==='ArrowLeft')scrub(position-1);if(e.key==='ArrowRight')scrub(position+1);});
 async function load(quiet=false) {
   if(refreshing)return;
   refreshing=true;
@@ -730,6 +723,7 @@ async function load(quiet=false) {
     runs=groupRuns(body.runs);
     $('sync').disabled=body.syncing;
     text('sync-status',body.error|| (body.syncing?'Syncing…':''));
+    if(atPlay){side();return;}
     if(atBoards){
       $('boards').hidden=false;$('home').hidden=true;$('content').hidden=true;$('empty').hidden=true;
       side();await drawGallery();return;
@@ -753,6 +747,7 @@ async function load(quiet=false) {
 $('sync').onclick=async()=>{try{const r=await fetch('/api/sync',{method:'POST'});if(!r.ok)throw Error('Sync request failed');await load();}catch(err){text('sync-status',err.message);}};
 function showHome(){
   hideWordTip();
+  atPlay=false;$('personal').hidden=true;
   atBoards=false;$('boards').hidden=true;
   ++generation;stopPlayback();paused=false;atHome=true;active=null;$('home').hidden=false;$('content').hidden=true;$('empty').hidden=true;
   history.replaceState(null,'','#home');side();window.scrollTo(0,0);
@@ -815,7 +810,14 @@ function renderGallery(){
  }
 $('board-player').onchange=renderGallery;
 $('board-sort').onchange=renderGallery;
+function showPersonal(){
+  ++generation;stopPlayback();hideWordTip();active=null;atHome=false;atBoards=false;atPlay=true;
+  for(const id of ['home','boards','content','empty'])$(id).hidden=true;
+  $('personal').hidden=false;side();window.scrollTo(0,0);openPersonalGame();
+}
 window.addEventListener('hashchange',()=>{
+  if(location.hash==='#play'){showPersonal();return;}
+  atPlay=false;$('personal').hidden=true;
   if(location.hash==='#boards'){
     ++generation;stopPlayback();hideWordTip();active=null;atHome=false;atBoards=true;
     $('home').hidden=true;$('content').hidden=true;$('empty').hidden=true;$('boards').hidden=false;
@@ -827,7 +829,7 @@ window.addEventListener('hashchange',()=>{
   if(run){showView(linkedView(dest));select(run,dest.get('game'),dest.get('turn'));}
 });
 $('sync').hidden=staticSite;
-load();if(!staticSite)setInterval(()=>load(true),7000);
+
 
 function wordTiles(letters){
   const strip=el('span',undefined,'word-tiles');
@@ -1037,3 +1039,6 @@ document.addEventListener('pointerdown',e=>{if(!boardElement.contains(e.target) 
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hideWordTip();});
 window.addEventListener('scroll',hideWordTip,{passive:true});
 window.addEventListener('resize',hideWordTip);
+
+if(atPlay)showPersonal();
+load();if(!staticSite)setInterval(()=>load(true),7000);
