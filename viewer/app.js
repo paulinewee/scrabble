@@ -562,6 +562,29 @@ $('run-inspector').addEventListener('click',e=>{
   const rect=e.currentTarget.getBoundingClientRect();
   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.currentTarget.close();
 });
+const otherMoves=el('section');
+otherMoves.hidden=true;
+$('location').after(otherMoves);
+function showOtherMoves(row){
+  const menu=row.menu||[];
+  otherMoves.hidden=!menu.length;
+  otherMoves.replaceChildren();
+  if(!menu.length)return;
+  const alternatives=menu.filter(option=>option.command!==row.command);
+  if(!alternatives.length){
+    otherMoves.append(el('p','This was the only move offered.'));
+    return;
+  }
+  otherMoves.append(el('h3','Other moves offered'));
+  for(const option of alternatives){
+    const [square,direction,word]=option.command.split(' ');
+    const label=word && ['ACROSS','DOWN'].includes(direction)
+      ? word.toUpperCase()+' · '+square+' '+direction.toLowerCase() : option.command;
+    const line=el('div',undefined,'opt');
+    line.append(el('span',label),el('span',option.points+' '+(option.points===1?'point':'points')));
+    otherMoves.append(line);
+  }
+}
 function draw(previous=null) {
   $('empty').hidden=true;$('content').hidden=false;
   const rows=data.turns||[],row=rows[position], ref=data.baseline||data.short_word_greedy||[];
@@ -648,6 +671,7 @@ function draw(previous=null) {
   const words=(row.outcome.words||[]).map(w=>w.word+' +'+w.points);
   if (row.outcome.bingo) words.push('All seven tiles +50');
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
+  showOtherMoves(row);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
   if(['everyone','permissive','originalDeepSeek'].includes(key)){
     const sources={'model menu choice':'The model chose this move from the menu.',
