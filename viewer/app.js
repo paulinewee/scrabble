@@ -19,14 +19,14 @@ for (const [kind, pairs] of Object.entries({TW:[[0,0],[0,7]],DW:[[1,1],[2,2],[3,
   }
 }
 const experiments = {
-  permissive:{name:'Three open-weight models play Scrabble, with help',question:'Three open-weight models play Scrabble, with help',
+  permissive:{name:'Three open-weight models play multiple-choice Scrabble, better',question:'Three open-weight models play multiple-choice Scrabble, better',
     setup:['In this experiment, the referee finds legal words, works out where they fit on the board and offers the models a list of moves to choose from. I wanted to see how well the models could choose a move after all 15 games in the previous experiment stopped early when the models had to come up with their own words.',
       ['I gave Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash the same five tile orders again. ', el('strong','This time, the referee offered up to seven legal moves each turn.'), ' It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.'],
       'The replay shows the choices on each turn, which move went on the board and who picked it.'],
-    method:['The referee calculates each listed move’s score using the letters already on the board and any bonus squares it covers.',
+    method:['The referee calculates each listed move’s score. DeepSeek replayed the five games under a stricter rule: it had to choose a number every turn, even when only one move was available. The two Inkling rows retain their original games.',
       'Once the bag is empty, the referee looks for moves that lead to an empty rack. A game can still end with stranded tiles. A reply cut off mid-answer is recorded as an interruption.',
       'The results report assisted game scores and tiles placed. Each replay identifies who chose the move, so you can see how much of the game the model played itself.']},
-  catalog:{name:'Three open-weight models play Scrabble badly',question:'Three open-weight models play Scrabble badly',
+  catalog:{name:'Three open-weight models play open-ended Scrabble, badly',question:'Three open-weight models play open-ended Scrabble, badly',
     setup:['Once I had seen how the first six models played, I wanted to try models I could train myself. Could it learn to beat the greedy player over a whole game?',
       'First I needed to see how these models played before training. I had Inkling 2 Small, Inkling 2 Mini and DeepSeek V4.1 Flash each play five games of solo Scrabble. I used the same five tile orders as before so I could compare their scores with the first six models and the greedy player.',
       'Each model chooses its own word. It may choose the starting square and direction too. If it names only the word, the game finds the highest-scoring legal place for that word. The goal is to score as many points as possible by the end of the game.'],
@@ -40,7 +40,7 @@ const experiments = {
       'This time a reply can use up to 12,000 tokens and a game can use up to 120,000 output tokens. Tokens are the pieces of text the platform counts, including internal model work when billed.',
       'If all proposed moves fail, the model sees the reasons and can try again twice. The final score counts at a normal end, including a game that stalls. We also report whether the model placed all 100 tiles.',
       'Repeating one bag tests whether this setup works. It gives us one score per player.']},
-  open: {name:'Six models play Scrabble',question:'Six models play Scrabble',
+  open: {name:'Six models play open-ended Scrabble',question:'Six models play open-ended Scrabble',
     setup:['I started with a question: can a model score more over a whole game of solo Scrabble than a player who always picks the highest-scoring move available right now? I call that strategy “greedy.” Imagine you can earn four extra points by using your S now. Would you keep it if you thought you could earn more by turning a word into a plural later?',
       'To find out, I had Claude Opus 5.5, GPT-6 Astra, Gemini 3.1 Pro, GPT-6.1 Sol, Kimi K3 and GLM 5.3 each play solo Scrabble five times. I had the greedy computer player play the same five games and compared their final scores.',
       'For game 1, I shuffle 100 tiles once and give every model its own copy of that order. They all draw the same first seven letters. From there, a model that uses four tiles draws four replacements, while a model that uses two draws only two. I use a different starting order for each of the other four games.',
@@ -68,12 +68,17 @@ const experiments = {
       'For comparison, I also ran a simple computer player that searched for words two to four letters long and always chose the one worth the most points immediately.']}
 };
 experiments.extended={...experiments.catalog,name:'Independent play · larger limits',question:'Can larger limits help the models finish?',method:[...experiments.catalog.method.slice(0,2),'Each model may use up to 65,536 output tokens per reply and 512,000 per game.']};
-experiments.choice={name:'Models choose every move',question:'How well do models play when they choose every move?',
-  setup:['Each model plays the same five tile orders. The referee lists legal moves and their scores. The model chooses a number every turn, even if only one move is available.'],
-  method:['The referee asks again if the reply does not select one listed number. After three invalid replies, a cut-off reply or an exhausted text allowance, the game stops with a partial replay.']};
+experiments.everyone={name:'Everyone plays multiple-choice Scrabble',question:'Everyone plays multiple-choice Scrabble',
+  setup:['I give all ten models the same five games of solo Scrabble. Each game starts with 100 tiles in a fixed order. Every player sees the same first seven tiles. Players who use different letters build different boards and draw replacements at different times.',
+    'Each turn, the referee lists up to seven legal moves with their scores and the letters each would leave. The model must pick a number, even when the list has just one move. Its goal is to finish with as many points as possible.'],
+  method:['The referee applies the chosen move and refills the rack from the hidden bag. It asks again after an invalid answer. If the model gives three invalid answers, runs out of text allowance or gets cut off, the game stops without a final score.',
+    'DeepSeek’s five games also appear in the three-model comparison. They use these same rules and count once in this table.']};
+experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first assisted games',question:'DeepSeek’s first assisted games',
+  setup:['These are the five original DeepSeek attempts. Each replay records whether the model or the referee selected the move.']};
 function experimentKey(run){
+  if(run.spec==='solo-scrabble-permissive-full-bag-v2')return 'everyone';
   if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';
-  if(run.spec==='solo-scrabble-permissive-full-bag-v2')return 'choice';
+  if(run.spec==='solo-scrabble-permissive-full-bag-v1' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash')return 'originalDeepSeek';
   if(run.spec.startsWith('solo-scrabble-permissive-full-bag'))return 'permissive';
   if(run.spec.startsWith('solo-scrabble-catalog-full-bag'))return 'catalog';
   if(run.spec.startsWith('solo-scrabble-ranked'))return 'ranked';
@@ -84,7 +89,7 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['open','ranked','catalog','extended','permissive','choice'].includes(key);
+const multi = key => ['open','ranked','catalog','extended','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
 const isRetry = run => run.spec.startsWith('solo-scrabble-open-full-bag-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
@@ -154,6 +159,9 @@ function rankedScorecard(peer){
     median:count?(scores[Math.floor((count-1)/2)]+scores[Math.floor(count/2)])/2:null
   };
 }
+function belongsToComparison(run,key){
+  return experimentKey(run)===key || (key==='permissive' && experimentKey(run)==='everyone' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash');
+}
 function standings(key){
   const container=$('standings');container.hidden=!multi(key);
   if(container.hidden)return;
@@ -164,14 +172,14 @@ function standings(key){
     key==='open'?['Rank',...gameColumns,'Average','Median']:gameColumns;
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
-  let peers=runs.filter(r=>experimentKey(r)===key&&!isRetry(r)).map(scorecard);
+  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard);
   if(key==='open'){
     peers=peers.map(rankedScorecard);
     peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
   }else{
     peers.sort((a,b)=>(b.points??-1)-(a.points??-1)||shortModel(a).localeCompare(shortModel(b)));
   }
-  const greedy=['permissive','choice'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
+  const greedy=['everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
   if(greedy)peers.push(greedy);
   let rank=0;
   for(const [index,peer] of peers.entries()){
@@ -210,7 +218,7 @@ function standings(key){
   const cleared=scored.filter(m=>m.placed===100);
   const interrupted=all.filter(m=>m.ending&&m.ending!=='ENV_DONE');
   const complete=hosted.filter(p=>p.points!=null);
-  const report=el('li',scored.length+' of '+(gameCount(key)*(['catalog','extended','permissive','choice'].includes(key)?3:6))+' games have final scores. '+cleared.length+' used all 100 tiles.'+(interrupted.length?' '+interrupted.length+(interrupted.length===1?' game ended':' games ended')+' early without a final score.':''));
+  const report=el('li',scored.length+' of '+(gameCount(key)*hosted.length)+' games have final scores. '+cleared.length+' used all 100 tiles.'+(interrupted.length?' '+interrupted.length+(interrupted.length===1?' game ended':' games ended')+' early without a final score.':''));
   const live=all.filter(m=>!m.ending).length;
   if(live)report.append(' '+live+(live===1?' game is':' games are')+' still in progress.');
   const findings=el('ul');
@@ -305,8 +313,9 @@ function remember() {
 function side() {
   const groups=$('experiments');
   groups.replaceChildren();
-  const archived=new Set(['ranked','full','menu','free']);
-  const keys=new Set(runs.map(experimentKey).filter(key=>!archived.has(key)));
+  const archived=new Set(['originalDeepSeek','ranked','full','menu','free']);
+  const present=new Set(runs.map(experimentKey));
+  const keys=new Set(['everyone','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
   for(const key of keys){
     const members=runs.filter(r=>experimentKey(r)===key);
     const btn=el('button',experiment(members[0]).name);
@@ -466,7 +475,7 @@ function measurements(entries){
   return {input:sum('input'),output:sum('output'),replies:sum('replies')};
 }
 function experimentRecords(key){
-  return runs.filter(r=>experimentKey(r)===key&&!r.local).flatMap(r=>r.members||[r]);
+  return runs.filter(r=>belongsToComparison(r,key)&&!r.local).flatMap(r=>r.members||[r]);
 }
 function endingText(entry){
   if(entry.ending==='ENV_DONE')return entry.end_condition==='all 100 tiles placed'?'Used all 100 tiles':
@@ -483,7 +492,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=isRetry(run)||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['permissive','choice'].includes(key)?100000:null;
+  const input=isRetry(run)||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -571,7 +580,7 @@ function draw(previous=null) {
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
   standings(key);
   if(currentView==='details')drawDetails();
-  const n=final?.length||((['open','catalog','extended','permissive','choice'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
+  const n=final?.length||((['open','catalog','extended','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
   text('title',exp.question);
   const description=$('description');
   description.replaceChildren(...[].concat(exp.setup).map(parts=>{
@@ -646,7 +655,7 @@ function draw(previous=null) {
   if (row.outcome.bingo) words.push('All seven tiles +50');
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
-  if(['permissive','choice'].includes(key)){
+  if(['everyone','permissive','originalDeepSeek'].includes(key)){
     const sources={'model menu choice':'The model chose this move from the menu.',
       'only legal menu option':'The referee played the only listed move.',
       'model delegated to referee':'The model delegated this move to the referee.',
