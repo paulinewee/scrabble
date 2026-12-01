@@ -169,9 +169,10 @@ def main():
     if "--extended" in sys.argv:
         input_cap, output_cap, reply_cap = EXTENDED_LIMITS
     permissive = "--permissive" in sys.argv
+    retry_choices = "--retry-choices" in sys.argv
     if permissive:
         import permissive as assisted
-        input_cap, output_cap, reply_cap = assisted.LIMITS
+        input_cap, output_cap, reply_cap = assisted.RETRY_LIMITS if retry_choices else assisted.LIMITS
     from trajectory import Client
     client=Client()
     tid=client.trajectories.create().tid
@@ -184,6 +185,7 @@ def main():
         if reserved_input+allowance>input_cap or output+reply_cap>output_cap:
             raise assisted.BudgetStop() if permissive else BudgetStop()
         response=client.chat.completions.create(model="policy",x_trajectory_id=tid,
+            **({"max_tokens":reply_cap,"disable_thinking":True} if retry_choices else {}),
             messages=[dict(role="system",content=rules),dict(role="user",content=prompt)])
         used=response.usage
         reserved_input+=used.prompt_tokens if used else allowance
@@ -195,7 +197,7 @@ def main():
     reason="ERROR"
     try:
         bag=int(os.environ["BAG_NUMBER"])
-        result=assisted.match(bag,choose,emit) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
+        result=assisted.match(bag,choose,emit,retry_choices=retry_choices) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
         if result["end_condition"] in {"model-token budget","reply cut off before a complete move"}:
             reason="TRUNCATION"
         elif result["end_condition"]=="no valid model choice":

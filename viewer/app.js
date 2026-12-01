@@ -66,7 +66,7 @@ experiments.everyone={name:'Everyone plays multiple-choice Scrabble',question:'E
 experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first assisted games',question:'DeepSeek’s first assisted games',
   setup:['These are the five original DeepSeek attempts. Each replay records whether the model or the referee selected the move.']};
 function experimentKey(run){
-  if(run.spec==='solo-scrabble-permissive-full-bag-v2')return 'everyone';
+  if(run.spec==='solo-scrabble-permissive-full-bag-v2'||run.spec.startsWith('solo-scrabble-permissive-full-bag-retry-'))return 'everyone';
   if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';
   if(run.spec==='solo-scrabble-permissive-full-bag-v1' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash')return 'originalDeepSeek';
   if(run.spec.startsWith('solo-scrabble-permissive-full-bag'))return 'permissive';
@@ -81,7 +81,7 @@ function experimentKey(run){
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
 const multi = key => ['open','ranked','catalog','extended','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
-const isRetry = run => run.spec.startsWith('solo-scrabble-open-full-bag-retry-');
+const isRetry = run => run.spec.includes('-full-bag-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
 function runName(run){
   if(isRetry(run))return shortModel(run)+' · Retry';
@@ -126,8 +126,8 @@ async function readRun(run){
   return {turns,byBag,conversations:parts.flatMap(p=>p.conversations||[]),summary:run.points==null?null:{total:run.points,totals:Array.from({length:Math.max(...run.members.map(m=>m.bag))},(_,i)=>byBag[i+1]?.summary?.total??null)}};
 }
 function scorecard(peer){
-  if(!peer.members||experimentKey(peer)!=='open'||isRetry(peer))return peer;
-  const retries=runs.filter(r=>isRetry(r)&&r.model===peer.model);
+  if(!peer.members||!['open','everyone'].includes(experimentKey(peer))||isRetry(peer))return peer;
+  const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model);
   if(!retries.length)return peer;
   const members=peer.members.map(m=>{
     if(m.ending==='ENV_DONE')return m;
@@ -252,7 +252,7 @@ function standings(key){
   summary.append(el('h2','Findings'),findings,...notes,el('p','Select a player or score for technical details and the replay.'));
   container.replaceChildren(scroll);
   if(peers.some(peer=>peer.members?.some(game=>game.retry))){
-    container.append(el('p','* This game was retried with the same tile order and a larger reply allowance.','legend'));
+    container.append(el('p',key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
   }
   container.append(summary);
 }
@@ -482,7 +482,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=isRetry(run)||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
+  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -549,6 +549,14 @@ function openInspector(key,peer,game){
     body.append(el('h3','Replays'));
     for(const r of rows){
       if(r.recorded)addReplay(r,r.bag,'Watch '+(r.bag?'game '+r.bag:'attempt')+(isRetry(r)?' · Retry':''));
+    }
+    if(game && isRetry(peer)){
+      const original=experimentRecords(key).find(r=>!isRetry(r)&&r.model===peer.model&&r.bag===game.bag);
+      if(original){
+        body.append(el('h3','Original attempt'),el('p',endingText(original)));
+        if(original.recorded)addReplay(original,original.bag,'Watch the original attempt');
+        if(original.usage?.link){const link=el('a','Read the original replies');link.href=original.usage.link;body.append(link);}
+      }
     }
     if(game?.usage?.link){const link=el('a','View the recorded messages on Trajectory');link.href=game.usage.link;body.append(el('p'));body.append(link);}
   }

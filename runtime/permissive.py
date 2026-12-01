@@ -21,7 +21,38 @@ def select_option(raw, options):
     return None
 
 
-def match(bag, choose, emit):
+RETRY_LIMITS = (100_000, 65_536, 2_048)
+RETRY_RULES = ("Choose the move you want. Aim for the highest final game score. "
+               "Start your reply with PICK followed by its number, for example PICK 2. "
+               "The number is enough. Choose even if the menu has only one move.")
+
+
+def explicit_choice(raw, options):
+    """Read a declared choice, never a score, coordinate or arbitrary number in prose."""
+    lines = [line.strip().replace("**", "").replace("`", "") for line in raw.splitlines() if line.strip()]
+    picks = set()
+    for index,line in enumerate(lines):
+        if index not in (0,len(lines)-1) and not re.match(r"^(?:I |I'|Choosing |Final answer:|PICK |My choice )",line,re.I):
+            continue
+        declared = re.match(
+            r"^(?:(?:I'm choosing|I choose|I pick|Choosing|I'll play|My choice is|Final answer:)\s+)?"
+            r"(?:(?:move|option|pick|choice)\s+)?#?([1-7])(?=$|[.:,)\s—-])", line, re.I)
+        if not declared:
+            continue
+        suffix = line[declared.end():].strip()
+        if suffix and suffix[0] not in ".:,)—-":
+            continue
+        if re.match(r"^[.:,)—-]*\s*(?:or\b|[1-7]\b)", suffix, re.I):
+            return None
+        picks.add(int(declared[1]))
+    if len(picks)==1:
+        n = picks.pop()
+        if n<=len(options):
+            return options[n-1]
+    return None
+
+
+def match(bag, choose, emit, retry_choices=False):
     game = Game(SEEDS[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
@@ -46,16 +77,25 @@ def match(bag, choose, emit):
         end = "no valid model choice"
         for _ in range(3):
             try:
-                raw, finish = choose(RULES, prompt)
+                raw, finish = choose(RETRY_RULES if retry_choices else RULES, prompt)
             except BudgetStop:
                 end = "model-token budget"
                 break
             attempts.append(dict(raw=raw, finish=finish))
             if finish in {"length", "max_tokens"}:
                 end = "reply cut off before a complete move"
+                if retry_choices:
+                    attempts[-1]["error"] = "Reply cut off. Send just PICK and its number."
+                    prompt += "\nYour reply was cut off. Send only PICK and the number."
+                    continue
                 break
             if finish != "stop":
                 raise RuntimeError(f"Unexpected provider ending: {finish}")
+            end = "no valid model choice"
+            if retry_choices:
+                selected = explicit_choice(raw, options)
+                if selected is not None:
+                    break
             pick = raw.strip()
             if pick in {str(i) for i in range(1, len(options)+1)}:
                 selected = options[int(pick)-1]
@@ -73,7 +113,7 @@ def match(bag, choose, emit):
         counts[source] += 1
         exchanges = exchanges+1 if outcome["action"] == "exchange" else 0
         emit(f"g{bag}-t{turn:03}", dict(game=bag, turn=turn, before=before, after=game.state(),
-             source=source, attempts=attempts, command=command, outcome=outcome, menu=options, diagram=game.diagram()))
+             source=source, attempts=attempts, **({"choice_format":"explicit"} if retry_choices else {}), command=command, outcome=outcome, menu=options, diagram=game.diagram()))
     else:
         end = "all 100 tiles placed"
     result = dict(bag=bag, totals=[game.score], total=game.score, turns=turn, placed=len(game.board),
