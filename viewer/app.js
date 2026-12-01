@@ -68,7 +68,12 @@ experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first
 experiments.outputBudget={name:'Multiple-choice Scrabble with a visible token budget',question:'How do models play when they can see their remaining output tokens?',
   setup:['Before every reply, the model sees how many output tokens it can use now and how many remain for the whole game. It picks a legal move from the list.'],
   method:['If a reply reaches its output limit, the referee picks one listed move at random. The model chooses again next turn if it has output tokens left. Once the game allowance runs out, the referee draws a random move each remaining turn. Replays identify these moves. The final score includes both kinds of play.']};
+experiments.jev={name:'Jev vs greedy',question:'Can Jev beat greedy at solo Scrabble?',
+  setup:['Jev 1.14 and the greedy computer each play five games. In each game they start with the same seven letters and draw from the same tile order. Jev picks from up to seven legal moves. Greedy searches the whole dictionary and takes the move that earns the most points immediately.',
+    'Compare the two scores in each game column. The total shows who earned more across all five games.'],
+  method:experiments.outputBudget.method};
 function experimentKey(run){
+  if(run.spec==='solo-scrabble-permissive-full-bag-jev-v1')return 'jev';
   if(run.spec==='solo-scrabble-permissive-full-bag-v3')return 'outputBudget';
   if(run.spec==='solo-scrabble-permissive-full-bag-v2'||run.spec.startsWith('solo-scrabble-permissive-full-bag-retry-'))return 'everyone';
   if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';
@@ -83,7 +88,7 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['open','ranked','catalog','extended','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
+const multi = key => ['open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
 const isRetry = run => run.spec.includes('-full-bag-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
@@ -94,7 +99,7 @@ function runName(run){
     'solo-scrabble-legal-strategy-v2-1':'Revised reply format','solo-scrabble-sequential-8turn-v1':'Initial pilot'})[run.spec]||run.name;
 }
 const statusOf = run => run.members&&['completed','failed','cancelled'].includes(run.status)&&run.points==null?'finished, some games stopped early':run.ending==='TRUNCATION' ? 'stopped at the answer limit' : run.ending && run.ending!=='ENV_DONE' ? run.ending.toLowerCase() : run.status;
-const modelNames={'thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/greedy':'Greedy computer player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
+const modelNames={'typesafe/jev-1.14':'Jev 1.14','thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/greedy':'Greedy computer player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
 const shortModel = run => modelNames[run.model]||(run.model || '').split('/').pop();
 const finalCache=new Map();
 async function readTrace(id){
@@ -168,7 +173,7 @@ function standings(key){
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
   let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard).map(rankedScorecard);
-  const greedy=['outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
+  const greedy=['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
   if(greedy)peers.push(rankedScorecard(greedy));
   peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
   head.children[columns.indexOf('Average')].setAttribute('aria-sort','descending');
@@ -213,7 +218,7 @@ function standings(key){
   findings.append(report);
   const notes=[];
   notes.push(el('p',key==='ranked'?'Total, average and median use the single game in this experiment.':'Average and median use finished games only. Total appears when all five games have final scores.'));
-  if(complete.length){
+  if(complete.length&&key!=='jev'){
     const leaders=complete.filter(p=>p.points===complete[0].points);
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
   }
@@ -304,7 +309,7 @@ function side() {
   groups.replaceChildren();
   const archived=new Set(['originalDeepSeek','ranked','full','menu','free']);
   const present=new Set(runs.map(experimentKey));
-  const keys=new Set(['everyone','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
+  const keys=new Set(['jev','everyone','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
   for(const key of keys){
     const members=runs.filter(r=>experimentKey(r)===key);
     const btn=el('button',experiment(members[0]).name);
@@ -483,7 +488,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
+  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -608,7 +613,7 @@ function draw(previous=null) {
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
   standings(key);
   if(currentView==='details')drawDetails();
-  const n=final?.length||((['open','catalog','extended','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
+  const n=final?.length||((['open','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
   text('title',exp.question);
   const description=$('description');
   description.replaceChildren(...[].concat(exp.setup).map(parts=>{
@@ -688,7 +693,7 @@ function draw(previous=null) {
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
   showOtherMoves(row);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
-  if(['outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
+  if(['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
     const sources={'random: reply output limit':'The reply reached its output limit. The referee drew this move at random.',
       'random: game output limit':'The game had no output tokens left. The referee drew this move at random.',
       'model menu choice':'The model chose this move from the menu.',
