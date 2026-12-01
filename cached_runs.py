@@ -8,9 +8,8 @@ ROOT = Path(__file__).resolve().parent
 def read_index():
     path = ROOT/"results"/"library.json"
     rows = json.loads(path.read_bytes()) if path.exists() else []
-    decision_record = ROOT/"results"/"jev-separate-decisions-game-1"/"record.json"
-    if decision_record.exists():
-        rows.insert(0,json.loads(decision_record.read_bytes()))
+    records = sorted((ROOT/"results").glob("jev-separate-decisions-game-[1-5]/record.json"))
+    rows[:0] = [json.loads(record.read_bytes()) for record in records]
     return rows
 
 @lru_cache(maxsize=256)

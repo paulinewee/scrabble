@@ -196,7 +196,8 @@ function standings(key){
     for(let i=1;i<=gameCount(key);i++){
       const m=(peer.members||peer.games||[]).find(m=>m.bag===i),td=el('td');
       const caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
-      const b=el('button',String(caption)+(m?.retry?'*':''));b.disabled=!m;
+      const originalInterrupted=key==='jev'&&!m?.retry&&caption==='Stopped early';
+      const b=el('button',(originalInterrupted?'Original attempt stopped':String(caption))+(m?.retry?'*':''));b.disabled=!m;
       b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption+(m?.retry?', retry':''));
       b.onclick=()=>openInspector(key,m?.owner||peer,m);td.append(b);tr.append(td);
     }
@@ -218,6 +219,9 @@ function standings(key){
   findings.append(report);
   const notes=[];
   notes.push(el('p',key==='ranked'?'Total, average and median use the single game in this experiment.':'Average and median use finished games only. Total appears when all five games have final scores.'));
+  if(key==='jev' && scored.length>0 && scored.length<5){
+    findings.append(el('li','Jev has finished '+scored.length+' of the five games. “Original attempt stopped” means that game has no score from the corrected runner yet.'));
+  }
   if(complete.length&&key!=='jev'){
     const leaders=complete.filter(p=>p.points===complete[0].points);
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
@@ -258,7 +262,7 @@ function standings(key){
   summary.append(el('h2','Findings'),findings,...notes,el('p','Select a player or score for technical details and the replay.'));
   container.replaceChildren(scroll);
   if(peers.some(peer=>peer.members?.some(game=>game.retry))){
-    container.append(el('p',key==='jev'?'* Jev replayed game 1 on the original tile order. The attempt details identify which recording method it used.':key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
+    container.append(el('p',key==='jev'?'* Jev replayed the marked game on its original tile order. The attempt details identify which recording method it used.':key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
   }
   container.append(summary);
 }

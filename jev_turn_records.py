@@ -2,7 +2,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["trajectory-sdk==0.11.5"]
 # ///
-"""Replay bag 1 through Jev using one organization-scoped decision record per turn."""
+"""Replay a matched bag through Jev using one organization-scoped decision record per turn."""
 import json
 import re
 from decimal import Decimal
@@ -12,11 +12,15 @@ from pilot import AGENT, ROOT, connect
 from library import save, check_openplay
 from permissive import BudgetStop, match
 
-RUN = "jev-separate-decisions-game-1"
-SPEC = "solo-scrabble-permissive-full-bag-jev-separate-retry-2-games-1"
+def run_id(bag):
+    if bag not in range(1,6):
+        raise ValueError("Game must be between 1 and 5")
+    return f"jev-separate-decisions-game-{bag}"
 
 
-def play(client, folder):
+def play(client, folder, bag=1):
+    run = run_id(bag)
+    spec = f"solo-scrabble-permissive-full-bag-jev-separate-retry-2-games-{bag}"
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     journal_file = folder/"decisions.json"
@@ -40,7 +44,7 @@ def play(client, folder):
         reservation = len(json.dumps(request).encode())+512
         if consumed+reservation > cap:
             raise BudgetStop()
-        key = f"{RUN}-call-{i+1}"
+        key = f"{run}-call-{i+1}"
         if i==len(journal):
             journal.append(dict(key=key,request=request))
             save(journal_file,journal)
@@ -62,7 +66,7 @@ def play(client, folder):
             save(journal_file,journal)
         consumed += row["usage"][0] if row["usage"][0] is not None else reservation
         turn=int(prompt.split()[1].rstrip("."))
-        calls.append(dict(game=1,turn=turn,step=i+1,kind="move",finish="stop",usage=row["usage"],trajectory_id=row["tid"],
+        calls.append(dict(game=bag,turn=turn,step=i+1,kind="move",finish="stop",usage=row["usage"],trajectory_id=row["tid"],
             messages=[dict(role="user",text=json.dumps(request,ensure_ascii=False,indent=2)),dict(role="assistant",text=row["choice"])]))
         return row["choice"],"stop"
 
@@ -71,16 +75,20 @@ def play(client, folder):
             turns.append(event)
             print("TURN",event["turn"],event["command"],event["after"]["total"],flush=True)
 
-    summary=match(1,choose,emit,retry_choices=True,random_on_limit=True)
-    check_openplay(turns,summary,1)
+    summary=match(bag,choose,emit,retry_choices=True,random_on_limit=True)
+    check_openplay(turns,summary,bag)
     ending={"no valid model choice":"ERROR","model-token budget":"TRUNCATION"}.get(summary["end_condition"],"ENV_DONE")
-    save(folder/"moves.json",dict(run_id=RUN,bag=1,turns=turns,summary=summary,ending=ending,sources=summary["move_sources"],usage=[c["usage"] for c in calls]))
+    save(folder/"moves.json",dict(run_id=run,bag=bag,turns=turns,summary=summary,ending=ending,sources=summary["move_sources"],usage=[c["usage"] for c in calls]))
     save(folder/"conversation.json",dict(instructions=[],calls=calls,finished=True))
-    save(folder/"record.json",dict(run_id=RUN,trajectory_id=folder.name,name="Jev · separate decision records",spec=SPEC,model=MODEL,bag=1,
+    save(folder/"record.json",dict(run_id=run,trajectory_id=folder.name,name="Jev · separate decision records",spec=spec,model=MODEL,bag=bag,
          status="completed",recorded=len(turns),ending=ending,points=summary["total"] if ending=="ENV_DONE" else None,
          visible_score=summary["total"],visible_tiles=summary["placed"],placed=summary["placed"],end_condition=summary["end_condition"]))
     return summary
 
 
 if __name__=="__main__":
-    print(play(connect(),ROOT/"results"/RUN))
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--game", type=int, choices=range(1,6), default=1)
+    bag = parser.parse_args().game
+    print(play(connect(),ROOT/"results"/run_id(bag),bag))
