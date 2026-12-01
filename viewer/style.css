@@ -131,7 +131,7 @@ html{scrollbar-gutter:stable}
 main,.replay-detail{min-width:0}
 #standings{overflow:visible}
 .standings-scroll{overflow-x:auto}
-.findings{margin-top:20px;max-width:76ch}
+.findings{margin-top:20px}
 .findings ul{margin:5px 0 10px;padding-left:1.35em}
 .findings li+li,.findings p+p{margin-top:5px}
 .findings p{color:var(--muted)}
