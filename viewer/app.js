@@ -166,21 +166,21 @@ function standings(key){
   const container=$('standings');container.hidden=!multi(key);
   if(container.hidden)return;
   const table=el('table'),head=el('tr');
-  if(key==='open')table.classList.add('ranked-standings');
-  const gameColumns=['Player','Game 1','Game 2','Game 3','Game 4','Game 5','Total'];
-  const columns=key==='ranked'?['Player','Earlier game','This game','Tiles placed','Backup plays']:
-    key==='open'?['Rank',...gameColumns,'Average','Median']:gameColumns;
+  table.classList.add('score-standings');
+  const gameColumns=['Player','Game 1','Game 2','Game 3','Game 4','Game 5'];
+  const gameHeaders=key==='ranked'?['Player','Earlier game','This game','Tiles placed','Backup plays']:
+    key==='open'?['Rank',...gameColumns]:gameColumns;
+  const columns=[...gameHeaders,'Total','Average','Median'];
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
-  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard);
+  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard).map(rankedScorecard);
   if(key==='open'){
-    peers=peers.map(rankedScorecard);
     peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
   }else{
     peers.sort((a,b)=>(b.points??-1)-(a.points??-1)||shortModel(a).localeCompare(shortModel(b)));
   }
   const greedy=['everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
-  if(greedy)peers.push(greedy);
+  if(greedy)peers.push(rankedScorecard(greedy));
   let rank=0;
   for(const [index,peer] of peers.entries()){
     const tr=el('tr');
@@ -205,11 +205,8 @@ function standings(key){
       b.onclick=()=>openInspector(key,m?.owner||peer,m);td.append(b);tr.append(td);
     }
     const member=peer.members?.[0];
-    tr.append(el('td',(key==='ranked'?(member?.placed??member?.visible_tiles):peer.points)??'—'));
-    if(key==='ranked')tr.append(el('td',member?.backup_plays??'—'));
-    if(key==='open'){
-      tr.append(el('td',peer.average==null?'—':Number(peer.average.toFixed(1))),el('td',peer.median??'—'));
-    }
+    if(key==='ranked')tr.append(el('td',member?.placed??member?.visible_tiles??'—'),el('td',member?.backup_plays??'—'));
+    tr.append(el('td',peer.points??'—'),el('td',peer.average==null?'—':Number(peer.average.toFixed(1))),el('td',peer.median??'—'));
     table.append(tr);
   }
   const hosted=peers.filter(p=>!p.local);
@@ -224,7 +221,7 @@ function standings(key){
   const findings=el('ul');
   findings.append(report);
   const notes=[];
-  if(key==='open')notes.push(el('p','Rank and average use completed games, as does the median. Total appears after five final scores.'));
+  notes.push(el('p',key==='ranked'?'Total, average and median use the single game in this experiment.':'Average and median use finished games only. Total appears when all five games have final scores.'));
   if(complete.length){
     const leaders=complete.filter(p=>p.points===complete[0].points);
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
