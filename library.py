@@ -115,6 +115,7 @@ def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,en
     turns=[]
     notes={}
     decisions=[]
+    game_error=None
     summary=None
     for event in c.trajectories.list_events(tid):
         key=event.event_id
@@ -124,6 +125,8 @@ def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,en
         elif key.startswith("decision-"):
             record=payload(event.event,"question")
             if record: decisions.append(record)
+        elif key=="game-error":
+            game_error=payload(event.event,"exception")
         elif key=="series-result":
             summary=payload(event.event,"totals")
         elif key.startswith("note-"):
@@ -132,6 +135,8 @@ def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,en
     turns.sort(key=lambda r:(r["game"],r["turn"]))
     data=dict(run_id=run.eval_run_id,trajectory_id=tid,link=LINKS.evaluation(run.eval_run_id,trajectory_id=tid),
               summary=summary,notes=notes,turns=turns,sources=dict(Counter(r["source"] for r in turns)))
+    if game_error:
+        data["game_error"]=game_error
     if ended or run.status in TERMINAL:
         traj=c.trajectories.retrieve(tid,include_reward_components=True)
         data["ending"]=traj.termination_reason
@@ -188,7 +193,7 @@ def sync_locked():
             data=json.loads(path.read_text())
         archive=path.with_name("conversation.json")
         if not (archive.exists() and data.get("ending") and json.loads(archive.read_text()).get("finished")):
-            if data.get("usage") and spec.name.endswith("jev-decision-v1") and archive.exists():
+            if data.get("usage") and "jev-decision-v1" in spec.name and archive.exists():
                 conversation=json.loads(archive.read_text())
             else:
                 conversation=read_calls(c,tid,bag)

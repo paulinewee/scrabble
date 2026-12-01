@@ -90,7 +90,7 @@ function experimentKey(run){
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
 const multi = key => ['open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
-const isRetry = run => run.spec.includes('-full-bag-retry-');
+const isRetry = run => run.spec.includes('-full-bag-retry-')||run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-decision-v1-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
 function runName(run){
   if(isRetry(run))return shortModel(run)+' · Retry';
@@ -135,7 +135,7 @@ async function readRun(run){
   return {turns,byBag,conversations:parts.flatMap(p=>p.conversations||[]),summary:run.points==null?null:{total:run.points,totals:Array.from({length:Math.max(...run.members.map(m=>m.bag))},(_,i)=>byBag[i+1]?.summary?.total??null)}};
 }
 function scorecard(peer){
-  if(!peer.members||!['open','everyone'].includes(experimentKey(peer))||isRetry(peer))return peer;
+  if(!peer.members||!['open','everyone','jev'].includes(experimentKey(peer))||isRetry(peer))return peer;
   const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model);
   if(!retries.length)return peer;
   const members=peer.members.map(m=>{
@@ -258,7 +258,7 @@ function standings(key){
   summary.append(el('h2','Findings'),findings,...notes,el('p','Select a player or score for technical details and the replay.'));
   container.replaceChildren(scroll);
   if(peers.some(peer=>peer.members?.some(game=>game.retry))){
-    container.append(el('p',key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
+    container.append(el('p',key==='jev'?'* Jev replayed this tile order with a distinct decision name for each turn and additional error reporting. Select a result for the original attempt.':key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
   }
   container.append(summary);
 }

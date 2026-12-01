@@ -28,7 +28,7 @@ def main():
         if inputs+reservation > input_limit:
             raise BudgetStop()
         calls += 1
-        question = dict(type="choice", name="move", instructions=instructions, choices=[dict(value=v) for v in values])
+        question = dict(type="choice", name=f"move_{calls}", instructions=instructions, choices=[dict(value=v) for v in values])
         resp = client.decisions.create(model="policy", input=state, questions=[question],
             x_trajectory_id=tid, idempotency_key=f"{tid}-move-{calls}")
         result = resp.result
@@ -50,6 +50,14 @@ def main():
                 client.trajectories.log_reward(tid,name=name,value=value,min_value=0,
                     max_value=100 if name=="tiles_placed" else 100000,weight=int(name=="final_points"))
             reason = "ENV_DONE"
+    except Exception as exc:
+        body = getattr(exc, "body", None)
+        detail = body.get("error", body) if isinstance(body, dict) else {}
+        detail = detail if isinstance(detail, dict) else {}
+        emit("game-error", dict(call=calls, exception=type(exc).__name__,
+             status=getattr(exc, "status_code", None), code=detail.get("code"),
+             message=str(detail.get("message") or str(exc))[:500]))
+        raise
     finally:
         client.trajectories.complete(tid,termination_reason=reason)
 
