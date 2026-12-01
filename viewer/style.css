@@ -20,7 +20,7 @@
 
 
 /* Tinted board squares and lightly grained maple tiles. */
-#board {
+#board,#solo-board {
   container-type:inline-size;
   isolation:isolate;
   display:grid;
@@ -222,3 +222,28 @@ main,.replay-detail{min-width:0}
 .sidebar nav summary::after{content:" ▸"}
 .sidebar nav details[open]>summary::after{content:" ▾"}
 @media(max-width:760px){.sidebar #experiments,.sidebar #runs{display:block}}
+
+.solo-link{display:block;margin-top:24px;padding-top:12px;border-top:1px solid #d2dad3;color:var(--green);text-underline-offset:3px}
+.solo-link[aria-current=page]{font-weight:700}
+#personal h1{font-size:1.5rem}.solo-toolbar,.solo-entry,.solo-position-controls,.solo-secondary{display:flex;align-items:center;gap:8px}
+.solo-toolbar{margin:14px 0 18px;justify-content:space-between;border-bottom:1px solid #ced7ce;padding-bottom:10px}
+.solo-layout{display:grid;grid-template-columns:minmax(0,610px) minmax(185px,1fr);gap:clamp(16px,3vw,42px)}
+#solo-board .square{width:100%;padding:0;min-width:0;border:none;cursor:default}
+#solo-board .square:disabled{opacity:1}
+#solo-board .square:enabled{cursor:pointer}
+#solo-board .square[aria-pressed=true]{outline:3px solid #19573d;outline-offset:-3px;z-index:2}
+#solo-board .tile-face{--letter-size:4.4cqw;pointer-events:none}
+.solo-panel h2{font-size:1.35rem}.solo-panel h3{margin:16px 0 4px}
+#solo-rack{--loose-tile:clamp(22px,2.4vw,34px)}
+#solo-form{margin-top:16px}#solo-form>label{font-weight:600}
+#personal input,#personal select{font:inherit;color:inherit;background:#fff;border:1px solid #aab5a9;padding:5px;max-width:100%}
+.solo-entry{margin:5px 0}.solo-entry input{width:9em;text-transform:uppercase;min-width:0}
+#personal .solo-primary{background:#225a40;color:white;padding:7px 12px}
+#solo-position,#solo-count,#solo-guidance>p{color:var(--muted)}
+.solo-secondary{align-items:baseline;flex-wrap:wrap;margin:15px 0}
+.solo-secondary button,#solo-reset,#solo-auto{text-decoration:underline;text-underline-offset:3px}
+#solo-choices button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border-bottom:1px solid #d2dad3;padding:7px 2px}
+#solo-choices small{display:block;color:var(--muted)}
+#solo-exchange input{width:6em}.solo-position-controls{margin-top:5px}
+#solo-message{color:var(--green)}#solo-message.error{color:#943822}
+@media(max-width:830px){.solo-layout{grid-template-columns:1fr}.solo-panel{max-width:610px}}

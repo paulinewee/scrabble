@@ -13,6 +13,9 @@ ASSETS={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/
 ASSETS.update({"/maple.webp":("maple.webp","image/webp"), "/rl-tiles.webp":("rl-tiles.webp","image/webp"), "/words.json":("words.json","application/json"),
                "/wordnet-license.txt":("wordnet-license.txt","text/plain")})
 
+for asset in ("tiles.js","personal.js","solo-worker.js"):
+    ASSETS["/"+asset]=(asset,"text/javascript")
+
 class Handler(BaseHTTPRequestHandler):
     def send(self,data,mime,status=200):
         self.send_response(status)
@@ -30,6 +33,8 @@ class Handler(BaseHTTPRequestHandler):
         if path in ASSETS:
             file,mime=ASSETS[path]
             self.send((ROOT/"viewer"/file).read_bytes(),mime)
+        elif path=="/enable1.txt":
+            self.send((ROOT/"runtime"/"enable1.txt").read_bytes(),"text/plain")
         elif path=="/api/boards":
             self.send(json.dumps(finished_boards()).encode(),"application/json")
         elif path=="/api/runs":

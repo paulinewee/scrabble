@@ -9,6 +9,7 @@ from cached_runs import ROOT, finished_boards, viewer_runs
 def build(destination):
     destination.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT/"viewer", destination, dirs_exist_ok=True)
+    shutil.copyfile(ROOT/"runtime"/"enable1.txt", destination/"enable1.txt")
     page = destination/"index.html"
     page.write_text(page.read_text().replace('<html lang="en">', '<html lang="en" data-snapshot>'))
     api = destination/"api"
