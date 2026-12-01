@@ -7,7 +7,11 @@ ROOT = Path(__file__).resolve().parent
 
 def read_index():
     path = ROOT/"results"/"library.json"
-    return json.loads(path.read_bytes()) if path.exists() else []
+    rows = json.loads(path.read_bytes()) if path.exists() else []
+    decision_record = ROOT/"results"/"jev-separate-decisions-game-1"/"record.json"
+    if decision_record.exists():
+        rows.insert(0,json.loads(decision_record.read_bytes()))
+    return rows
 
 @lru_cache(maxsize=256)
 def final_positions(path, modified):

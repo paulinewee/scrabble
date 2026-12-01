@@ -90,7 +90,7 @@ function experimentKey(run){
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
 const multi = key => ['open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
-const isRetry = run => run.spec.includes('-full-bag-retry-')||run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-decision-v1-retry-');
+const isRetry = run => run.spec.includes('-full-bag-retry-')||(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-') && run.spec.includes('-retry-'));
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
 function runName(run){
   if(isRetry(run))return shortModel(run)+' · Retry';
@@ -258,7 +258,7 @@ function standings(key){
   summary.append(el('h2','Findings'),findings,...notes,el('p','Select a player or score for technical details and the replay.'));
   container.replaceChildren(scroll);
   if(peers.some(peer=>peer.members?.some(game=>game.retry))){
-    container.append(el('p',key==='jev'?'* Jev replayed this tile order with a distinct decision name for each turn and additional error reporting. Select a result for the original attempt.':key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
+    container.append(el('p',key==='jev'?'* Jev replayed game 1 on the original tile order. The attempt details identify which recording method it used.':key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
   }
   container.append(summary);
 }
@@ -552,6 +552,7 @@ function openInspector(key,peer,game){
   }else{
     const u=measurements(rows);
     body.append(el('p',experiments[key]?.name||peer.name));
+    if(peer.model==='typesafe/jev-1.14'&&isRetry(peer))body.append(el('p',peer.spec.includes('separate-retry')?'The runner kept one continuous board and sent each move to Jev in its own Trajectory record.':'Trajectory rejected move two because a decision must be the only inference step in its record.'));
     if(game)body.append(facts([['Outcome',endingText(game)],['Final score',game.ending==='ENV_DONE'?game.points:'No final score'],
         ['Tiles placed',game.placed??game.visible_tiles],['Turns recorded',game.recorded],...(game.retry||isRetry(peer)?[['Attempt','Retry']]:[])]));
     else body.append(el('p',rows.length+' recorded '+(rows.length===1?'attempt':'attempts')+', including '+rows.filter(r=>r.ending==='ENV_DONE').length+' that finished under the rules.'));

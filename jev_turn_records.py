@@ -1,0 +1,86 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["trajectory-sdk==0.11.5"]
+# ///
+"""Replay bag 1 through Jev using one organization-scoped decision record per turn."""
+import json
+import re
+from decimal import Decimal
+from pathlib import Path
+from jev_vs_greedy import MODEL, RETRY_LIMITS
+from pilot import AGENT, ROOT, connect
+from library import save, check_openplay
+from permissive import BudgetStop, match
+
+RUN = "jev-separate-decisions-game-1"
+SPEC = "solo-scrabble-permissive-full-bag-jev-separate-retry-2-games-1"
+
+
+def play(client, folder):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    journal_file = folder/"decisions.json"
+    journal = json.loads(journal_file.read_text()) if journal_file.exists() else []
+    cap, _, _ = RETRY_LIMITS
+    model = next(m for m in client.evals.list_models().items if m.base_model_slug == MODEL)
+    if Decimal(str(model.pricing.input))*cap/1_000_000 > Decimal("0.00546") or model.pricing.output != 0:
+        raise RuntimeError("Model pricing exceeds the approved ceiling.")
+    calls = []
+    turns = []
+    consumed = 0
+
+    def choose(_, prompt):
+        nonlocal consumed
+        i = len(calls)
+        values = re.findall(r"^(\d+)\. ", prompt, re.M)
+        if len(values) == 1:
+            values.append("Ask again")
+        question = dict(type="choice",name="move",instructions="Choose the listed move that maximizes your final solo Scrabble score.",choices=[dict(value=v) for v in values])
+        request = dict(input=prompt,questions=[question])
+        reservation = len(json.dumps(request).encode())+512
+        if consumed+reservation > cap:
+            raise BudgetStop()
+        key = f"{RUN}-call-{i+1}"
+        if i==len(journal):
+            journal.append(dict(key=key,request=request))
+            save(journal_file,journal)
+        row = journal[i]
+        if row["request"]!=request:
+            raise RuntimeError("Board diverged from the saved decision journal")
+        if "tid" not in row:
+            row["tid"] = client.trajectories.create(body={"agent_id":AGENT},idempotency_key=key).tid
+            save(journal_file,journal)
+        if "choice" not in row:
+            resp = client.decisions.create(model=MODEL,x_trajectory_id=row["tid"],idempotency_key=key,**request)
+            if resp.result is None or resp.result.choice not in values:
+                raise RuntimeError("Decision did not return a listed choice")
+            row.update(choice=resp.result.choice,usage=[resp.result.usage.prompt_tokens,resp.result.usage.completion_tokens] if resp.result.usage else [None,None])
+            save(journal_file,journal)
+        if not row.get("closed"):
+            client.trajectories.complete(row["tid"],termination_reason="ENV_DONE")
+            row["closed"]=True
+            save(journal_file,journal)
+        consumed += row["usage"][0] if row["usage"][0] is not None else reservation
+        turn=int(prompt.split()[1].rstrip("."))
+        calls.append(dict(game=1,turn=turn,step=i+1,kind="move",finish="stop",usage=row["usage"],trajectory_id=row["tid"],
+            messages=[dict(role="user",text=json.dumps(request,ensure_ascii=False,indent=2)),dict(role="assistant",text=row["choice"])]))
+        return row["choice"],"stop"
+
+    def emit(_, event):
+        if "outcome" in event:
+            turns.append(event)
+            print("TURN",event["turn"],event["command"],event["after"]["total"],flush=True)
+
+    summary=match(1,choose,emit,retry_choices=True,random_on_limit=True)
+    check_openplay(turns,summary,1)
+    ending={"no valid model choice":"ERROR","model-token budget":"TRUNCATION"}.get(summary["end_condition"],"ENV_DONE")
+    save(folder/"moves.json",dict(run_id=RUN,bag=1,turns=turns,summary=summary,ending=ending,sources=summary["move_sources"],usage=[c["usage"] for c in calls]))
+    save(folder/"conversation.json",dict(instructions=[],calls=calls,finished=True))
+    save(folder/"record.json",dict(run_id=RUN,trajectory_id=folder.name,name="Jev · separate decision records",spec=SPEC,model=MODEL,bag=1,
+         status="completed",recorded=len(turns),ending=ending,points=summary["total"] if ending=="ENV_DONE" else None,
+         visible_score=summary["total"],visible_tiles=summary["placed"],placed=summary["placed"],end_condition=summary["end_condition"]))
+    return summary
+
+
+if __name__=="__main__":
+    print(play(connect(),ROOT/"results"/RUN))
