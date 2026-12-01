@@ -65,7 +65,11 @@ experiments.everyone={name:'Everyone plays multiple-choice Scrabble',question:'E
     'DeepSeek’s five games also appear in the three-model comparison. They use these same rules and count once in this table.']};
 experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first assisted games',question:'DeepSeek’s first assisted games',
   setup:['These are the five original DeepSeek attempts. Each replay records whether the model or the referee selected the move.']};
+experiments.outputBudget={name:'Multiple-choice Scrabble with a visible token budget',question:'How do models play when they can see their remaining output tokens?',
+  setup:['Before every reply, the model sees how many output tokens it can use now and how many remain for the whole game. It picks a legal move from the list.'],
+  method:['If a reply reaches its output limit, the referee picks one listed move at random. The model chooses again next turn if it has output tokens left. Once the game allowance runs out, the referee draws a random move each remaining turn. Replays identify these moves. The final score includes both kinds of play.']};
 function experimentKey(run){
+  if(run.spec==='solo-scrabble-permissive-full-bag-v3')return 'outputBudget';
   if(run.spec==='solo-scrabble-permissive-full-bag-v2'||run.spec.startsWith('solo-scrabble-permissive-full-bag-retry-'))return 'everyone';
   if(run.spec==='solo-scrabble-catalog-full-bag-v2')return 'extended';
   if(run.spec==='solo-scrabble-permissive-full-bag-v1' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash')return 'originalDeepSeek';
@@ -79,7 +83,7 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['open','ranked','catalog','extended','everyone','permissive','originalDeepSeek'].includes(key);
+const multi = key => ['open','ranked','catalog','extended','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='ranked'?1:5;
 const isRetry = run => run.spec.includes('-full-bag-retry-');
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
@@ -164,7 +168,7 @@ function standings(key){
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
   let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard).map(rankedScorecard);
-  const greedy=['everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
+  const greedy=['outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
   if(greedy)peers.push(rankedScorecard(greedy));
   peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
   head.children[columns.indexOf('Average')].setAttribute('aria-sort','descending');
@@ -479,7 +483,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
+  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -604,7 +608,7 @@ function draw(previous=null) {
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
   standings(key);
   if(currentView==='details')drawDetails();
-  const n=final?.length||((['open','catalog','extended','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
+  const n=final?.length||((['open','catalog','extended','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
   text('title',exp.question);
   const description=$('description');
   description.replaceChildren(...[].concat(exp.setup).map(parts=>{
@@ -684,8 +688,10 @@ function draw(previous=null) {
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
   showOtherMoves(row);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
-  if(['everyone','permissive','originalDeepSeek'].includes(key)){
-    const sources={'model menu choice':'The model chose this move from the menu.',
+  if(['outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
+    const sources={'random: reply output limit':'The reply reached its output limit. The referee drew this move at random.',
+      'random: game output limit':'The game had no output tokens left. The referee drew this move at random.',
+      'model menu choice':'The model chose this move from the menu.',
       'only legal menu option':'The referee played the only listed move.',
       'model delegated to referee':'The model delegated this move to the referee.',
       'remaining allowance: referee choice':'The referee chose this move because the remaining allowance was too small to request another full reply.',
@@ -719,7 +725,7 @@ function draw(previous=null) {
     }
     const spelling=a.options?'':replySpelling(a.raw);
     if(spelling)replies.append(wordTiles(index===row.attempts.length-1 && row.outcome.action==='place' && spelling.toUpperCase()===placedSpelling(row).toUpperCase()?placedSpelling(row):spelling));
-    if(!spelling && !a.options && row.menu?.length && index===row.attempts.length-1 && row.source!=='model delegated to referee' && !a.error && row.outcome.action==='place'){
+    if(!spelling && !a.options && !row.source.startsWith('random:') && row.menu?.length && index===row.attempts.length-1 && row.source!=='model delegated to referee' && !a.error && row.outcome.action==='place'){
       replies.append(el('p','Word attached to the option the model picked'),wordTiles(placedSpelling(row)));
     }
     replies.append(el('pre',a.raw||'(Empty reply)','message-text'));

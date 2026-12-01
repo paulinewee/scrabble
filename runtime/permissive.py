@@ -1,4 +1,5 @@
 """Assisted Scrabble on the original hidden bags; every accepted move is referee-checked."""
+import random
 import re
 from collections import Counter
 
@@ -52,7 +53,16 @@ def explicit_choice(raw, options):
     return None
 
 
-def match(bag, choose, emit, retry_choices=False):
+class OutputBudgetExhausted(BudgetStop):
+    pass
+
+
+def random_option(bag, turn, options):
+    # Independent of the hidden tile order and identical for a given replay.
+    return random.Random(f"menu-fallback:{bag}:{turn}").choice(options)
+
+
+def match(bag, choose, emit, retry_choices=False, random_on_limit=False):
     game = Game(SEEDS[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
@@ -74,16 +84,27 @@ def match(bag, choose, emit, retry_choices=False):
                   f"Score {game.score}.\n{game.diagram()}\n{listing}")
         attempts = []
         selected = None
+        source = "model menu choice"
         end = "no valid model choice"
         for _ in range(3):
             try:
                 raw, finish = choose(RETRY_RULES if retry_choices else RULES, prompt)
+            except OutputBudgetExhausted:
+                if not random_on_limit:
+                    raise
+                source = "random: game output limit"
+                selected = random_option(bag, turn+1, options)
+                break
             except BudgetStop:
                 end = "model-token budget"
                 break
             attempts.append(dict(raw=raw, finish=finish))
             if finish in {"length", "max_tokens"}:
                 end = "reply cut off before a complete move"
+                if random_on_limit:
+                    source = "random: reply output limit"
+                    selected = random_option(bag, turn+1, options)
+                    break
                 if retry_choices:
                     attempts[-1]["error"] = "Reply cut off. Send just PICK and its number."
                     prompt += "\nYour reply was cut off. Send only PICK and the number."
@@ -105,7 +126,6 @@ def match(bag, choose, emit, retry_choices=False):
         if selected is None:
             emit("interrupted-choice", dict(turn=turn+1, attempts=attempts, reason=end))
             break
-        source = "model menu choice"
         command = selected["command"]
         outcome = game.play(command)
         game.check()

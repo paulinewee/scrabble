@@ -90,12 +90,14 @@ def check_openplay(turns,summary,bag):
                 assert r["command"]=="PASS" and game.play("PASS")==r["outcome"]
         else:
             if "menu" in r:
-                from permissive import select_option,explicit_choice
+                from permissive import select_option,explicit_choice,random_option
                 from strategy import greedy
                 options=r["menu"]
                 if r["source"]=="model menu choice":
                     raw=r["attempts"][-1]["raw"]
                     choice=explicit_choice(raw,options) if r.get("choice_format")=="explicit" else select_option(raw,options)
+                elif r["source"] in {"random: reply output limit","random: game output limit"}:
+                    choice=random_option(bag,i,options)
                 else:
                     choice=greedy(options)
                 assert choice and choice["command"]==r["command"]
