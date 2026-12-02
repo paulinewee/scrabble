@@ -296,6 +296,7 @@ function showView(view) {
     $(name+'-tab').setAttribute('aria-selected',String(selected));
     $(name+'-tab').tabIndex=selected?0:-1;
   }
+  if(currentView!=='compare')stopCompareReplay();
   if(currentView!=='results' && timer) $('play').click();
   if(currentView==='details' && active)drawDetails();
   if(currentView==='compare' && available)loadCompare();
@@ -312,13 +313,30 @@ $('view-tabs').onkeydown=e=>{
   $(next+'-tab').focus();$(next+'-tab').click();
 };
 let compareTurn=1,compareVersion=0,compareKey='',compareCards=[];
+let compareTimer=null;
+function stopCompareReplay(){
+  clearInterval(compareTimer);compareTimer=null;
+  text('compare-play','Replay');
+}
+$('compare-play').onclick=()=>{
+  if(compareTimer!==null){stopCompareReplay();return;}
+  const last=Number($('compare-turn').max);
+  if(compareTurn>=last){compareTurn=1;paintCompare();remember();}
+  text('compare-play','Pause');
+  compareTimer=setInterval(()=>{
+    compareTurn++;
+    paintCompare();remember();
+    if(compareTurn>=last)stopCompareReplay();
+  },1100);
+};
+$('compare-sort').onchange=()=>paintCompare();
 function setCompareLocation(params){
   $('compare-game').value=String(Math.max(1,Math.min(5,Number(params.get('game'))||1)));
   compareTurn=Math.max(1,Number(params.get('turn'))||1);
 }
 if(linkedView(hash)==='compare')setCompareLocation(hash);
 $('compare-game').onchange=()=>{compareTurn=1;loadCompare();remember();};
-$('compare-turn').oninput=e=>{compareTurn=Number(e.target.value);paintCompare();remember();};
+$('compare-turn').oninput=e=>{stopCompareReplay();compareTurn=Number(e.target.value);paintCompare();remember();};
 function paintCompare(){
   text('compare-position',compareTurn+' of '+$('compare-turn').max);
   $('compare-turn').value=compareTurn;
@@ -340,6 +358,22 @@ function paintCompare(){
     card.score.textContent=row.after.total+' points';
     card.status.textContent=row.turn===card.turns.length?'Finished on turn '+row.turn:'';
   }
+  const grid=$('compare-boards');
+  const ordered=$('compare-sort').checked?[...compareCards].sort((a,b)=>
+    (b.row?.after.total??-1)-(a.row?.after.total??-1)):compareCards;
+  if(ordered.every((card,i)=>grid.children[i]===card.node))return;
+  const animate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const before=animate?ordered.map(card=>card.node.getBoundingClientRect()):[];
+  for(const card of ordered)card.node.getAnimations().forEach(animation=>animation.cancel());
+  grid.replaceChildren(...ordered.map(card=>card.node));
+  if(animate){
+    const after=ordered.map(card=>card.node.getBoundingClientRect());
+    ordered.forEach((card,i)=>{
+      const x=before[i].left-after[i].left,y=before[i].top-after[i].top;
+      if(x||y)card.node.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],
+        {duration:280,easing:'ease-out'});
+    });
+  }
 }
 async function loadCompare(){
   const game=Number($('compare-game').value);
@@ -347,11 +381,12 @@ async function loadCompare(){
   const entries=peers.map(peer=>({peer,member:peer.members?.find(m=>m.bag===game)}));
   const key=game+':'+entries.map(e=>e.member?.trajectory_id||e.peer.run_id).join(',');
   if(key===compareKey){if(compareCards.length)paintCompare();return;}
+  stopCompareReplay();
   compareKey=key;
   const version=++compareVersion;
   compareCards=[];
   $('compare-boards').replaceChildren();
-  $('compare-turn').disabled=true;
+  $('compare-play').disabled=$('compare-turn').disabled=true;
   text('compare-status','Loading boards…');
   try{
     const cards=await Promise.all(entries.map(async({peer,member})=>{
@@ -370,7 +405,7 @@ async function loadCompare(){
     const max=Math.max(1,...cards.map(c=>c.turns.length));
     $('compare-turn').max=max;
     compareTurn=Math.min(compareTurn,max);
-    $('compare-turn').disabled=max===1;
+    $('compare-play').disabled=$('compare-turn').disabled=max===1;
     $('compare-boards').replaceChildren(...cards.map(c=>c.node));
     text('compare-status','');
     paintCompare();
@@ -834,7 +869,7 @@ function draw(previous=null) {
   }
 }
 function go(i){if(i>=0&&i<(data.turns||[]).length){const previous=data.turns[position];position=i;draw(previous.game===data.turns[i].game&&Math.abs(previous.turn-data.turns[i].turn)===1?previous:null);remember();}}
-function stopPlayback(){if(timer)clearInterval(timer);timer=null;replayGame=null;text('play','Replay game');$('play').setAttribute('aria-pressed','false');}
+function stopPlayback(){stopCompareReplay();if(timer)clearInterval(timer);timer=null;replayGame=null;text('play','Replay game');$('play').setAttribute('aria-pressed','false');}
 function tick(){
   const next=data.turns?.[position+1];
   if(next?.game===replayGame){go(position+1);return;}

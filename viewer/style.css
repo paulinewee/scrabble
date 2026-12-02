@@ -250,6 +250,10 @@ main,.replay-detail{min-width:0}
 
 .compare-controls{display:flex;align-items:center;gap:1rem;margin:1rem 0;flex-wrap:wrap}
 .compare-controls label,.compare-controls select{font-weight:600}
-.compare-controls input{width:min(26rem,100%);accent-color:var(--green)}
+.compare-controls input[type=range]{width:min(26rem,100%);accent-color:var(--green)}
 #compare-boards .board-caption{margin-top:.35rem}
 #compare-boards small{color:var(--muted)}
+
+#compare-play{background:#e3eae1;padding:4px 10px}
+.compare-sort{display:inline-flex;align-items:center;gap:.35rem}
+.compare-sort input{accent-color:var(--green)}

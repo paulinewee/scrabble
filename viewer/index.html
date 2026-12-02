@@ -62,7 +62,9 @@
 <section class="intro" id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0"><div id="description"></div><section id="method"><h2>How this experiment works</h2><div id="method-body"></div></section></section>
 <section id="compare" role="tabpanel" aria-labelledby="compare-tab" hidden>
 <div class="compare-controls"><select id="compare-game" aria-label="Game to compare"><option value="1">Game 1</option><option value="2">Game 2</option><option value="3">Game 3</option><option value="4">Game 4</option><option value="5">Game 5</option></select>
-<label for="compare-turn">Turn <output id="compare-position" for="compare-turn">1</output></label><input id="compare-turn" type="range" min="1" max="1" value="1"></div>
+<label for="compare-turn">Turn <output id="compare-position" for="compare-turn">1</output></label><input id="compare-turn" type="range" min="1" max="1" value="1">
+<button type="button" id="compare-play" disabled>Replay</button>
+<label class="compare-sort"><input id="compare-sort" type="checkbox" checked> Sort by highest points</label></div>
 <p id="compare-status" role="status"></p><div class="board-grid" id="compare-boards"></div></section>
 <section id="details" role="tabpanel" aria-labelledby="details-tab" tabindex="0" hidden></section>
 <section id="results" role="tabpanel" aria-labelledby="results-tab" hidden>
