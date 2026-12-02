@@ -133,6 +133,7 @@ main,.replay-detail{min-width:0}
 #standings{overflow:visible}
 .standings-scroll{overflow-x:auto}
 .findings{margin-top:20px}
+#standings .findings + h2{margin-top:32px}
 .findings ul{margin:5px 0 10px;padding-left:1.35em}
 .findings li+li,.findings p+p{margin-top:5px}
 .findings p{color:var(--muted)}
@@ -271,7 +272,7 @@ main,.replay-detail{min-width:0}
 .compare-sort{display:inline-flex;align-items:center;gap:.35rem}
 .compare-sort input{accent-color:var(--green)}
 
-#standings .winning-score {color:inherit;background:#edf3eb;font-weight:400}
+#standings .winning-score {color:inherit;background:#edf3eb;font-family:"Helvetica Neue Medium","Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:500}
 .score-key {margin-top:.55rem;color:var(--muted)}
 
 .game-heading {color:inherit;text-decoration:underline;text-decoration-color:#aab9ad;text-underline-offset:3px}

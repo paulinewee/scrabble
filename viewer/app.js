@@ -125,7 +125,8 @@ function runName(run){
 }
 const statusOf = run => run.members&&['completed','failed','cancelled'].includes(run.status)&&run.points==null?'finished, some games stopped early':run.ending==='TRUNCATION' ? 'stopped at the answer limit' : run.ending && run.ending!=='ENV_DONE' ? run.ending.toLowerCase() : run.status;
 const modelNames={'typesafe/jev-1.14':'Jev 1.14','thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/leave':'Leave value player','local/greedy':'Greedy player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
-const shortModel = run => experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[run.spec.split('-').pop()] : modelNames[run.model]||(run.model || '').split('/').pop();
+const strategyArm = run => run.spec.split('full-bag-strategies-')[1]?.split('-')[0];
+const shortModel = run => experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[strategyArm(run)] : modelNames[run.model]||(run.model || '').split('/').pop();
 const finalCache=new Map();
 async function readTrace(id){
   const [replay, conversation]=await Promise.all([get('/api/replay/'+id),get('/api/conversation/'+id)]);
@@ -167,8 +168,8 @@ async function readRun(run){
   return {turns,byBag,conversations:parts.flatMap(p=>p.conversations||[]),summary:run.points==null?null:{total:run.points,totals:Array.from({length:Math.max(...run.members.map(m=>m.bag))},(_,i)=>byBag[i+1]?.summary?.total??null)}};
 }
 function scorecard(peer){
-  if(!peer.members||!['open','everyone','jev','repeat'].includes(experimentKey(peer))||isRetry(peer))return peer;
-  const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model);
+  if(!peer.members||!['strategies','open','everyone','jev','repeat'].includes(experimentKey(peer))||isRetry(peer))return peer;
+  const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model && strategyArm(r)===strategyArm(peer));
   if(!retries.length)return peer;
   const confirmed=retries.find(run=>run.run_id==='evr_586af6876a984b56b1399772b1dfe49e' &&
     run.members.length===5 && run.members.every(m=>m.ending==='ENV_DONE' && Number.isFinite(m.points)));
@@ -241,9 +242,20 @@ function experimentFindings(key,peers){
       }
     }
     const paired=Array.from({length:5},(_,i)=>i+1).filter(bag=>models.length===3&&models.every(p=>p.members.some(g=>g.bag===bag&&g.ending==='ENV_DONE')));
-    if(paired.length && paired.length<5){
-      const totals=models.map(p=>shortModel(p)+' '+num(p.members.filter(g=>paired.includes(g.bag)).reduce((n,g)=>n+g.points,0)));
-      findings.push('All three Inkling versions finished games '+paired.join(', ')+'. Across those same games their totals were '+totals.join(', ')+'.');
+    if(paired.length){
+      const total=p=>p.members.filter(g=>paired.includes(g.bag)).reduce((n,g)=>n+g.points,0);
+      const base=models.find(p=>strategyArm(p)==='default');
+      const guided=models.filter(p=>p!==base);
+      if(paired.length===5 && guided.every(p=>total(p)<total(base))){
+        findings.push('The hints helped on individual tile orders. Across all five games, Inkling earned its highest total with the default instructions.');
+      }
+      for(const player of guided){
+        const difference=total(player)-total(base);
+        const wins=paired.filter(bag=>player.members.find(g=>g.bag===bag).points>base.members.find(g=>g.bag===bag).points).length;
+        const hint=strategyArm(player)==='combos'?'Favoring moves that score several words':'Favoring longer words';
+        findings.push(hint+(difference===0?' matched the default total':difference>0?' improved Inkling’s total by '+difference+' points':' lowered Inkling’s total by '+Math.abs(difference)+' points')+' across the '+paired.length+' shared finishes. The hint beat the default on '+wins+' of those tile orders.');
+      }
+      findings.push('Only one sentence in the instructions changed. Five tile orders give us an initial comparison. Repeating the test on fresh orders would show how often the differences persist.');
     }
     for(const [hint,metric,goal] of [['longest','length','play the longest word'],['combos','word_count','score the most words']]){
       const count=arm=>{
@@ -253,8 +265,10 @@ function experimentFindings(key,peers){
         return pairs.reduce(([hit,n],[h,k])=>[hit+h,n+k],[0,0]);
       };
       const base=count('default'),hinted=count(hint);
-      if(base&&hinted)findings.push('When Inkling had to give up immediate points to '+goal+', it did so on '+base[0]+' of '+base[1]+' such turns by default and '+hinted[0]+' of '+hinted[1]+' with the hint. These counts include moves before an interruption. Each version encountered its own boards.');
+      if(base&&hinted)findings.push('When Inkling had to give up immediate points to '+goal+', it did so on '+base[0]+' of '+base[1]+' such turns by default and '+hinted[0]+' of '+hinted[1]+' with the hint. Each version encountered its own boards.');
     }
+    if(!models.length)return findings;
+    if(games.some(g=>g.retry))findings.push('* Default Inkling replayed game 3 after the original reply reached its length limit. Select its score to see both attempts.');
     return [...findings,scored.length+' of 15 Inkling games have final scores.'];
   }
   if(key==='quackle' && greedy){
@@ -323,6 +337,15 @@ function experimentFindings(key,peers){
 function standings(key){
   const container=$('standings');container.hidden=!multi(key);
   if(container.hidden)return;
+  const {peers}=comparisonPlayers(key);
+  container.replaceChildren();
+  if(key==='strategies'){
+    appendStandings(container,key,peers.filter(p=>!p.local),'Inkling 2 Mini with different instructions','What the hints changed');
+    appendStandings(container,key,peers.filter(p=>p.local),'Players that follow a fixed rule','What the fixed rules changed');
+  }else appendStandings(container,key,peers);
+}
+function appendStandings(container,key,peers,title,findingsTitle='Findings'){
+  if(title)container.append(el('h2',title));
   const table=el('table'),head=el('tr');
   table.classList.add('score-standings');
   const gameColumns=['Player',...Array.from({length:gameCount(key)},(_,i)=>'Game '+(i+1))];
@@ -345,7 +368,6 @@ function standings(key){
     head.append(heading);
   });
   table.append(head);
-  const {peers}=comparisonPlayers(key);
   const scoresByColumn=new Map();
   function recordScore(column,member,button){
     if(member?.ending!=='ENV_DONE'||!Number.isFinite(member.points))return;
@@ -372,7 +394,7 @@ function standings(key){
     for(let i=1;i<=gameCount(key);i++){
       const m=(peer.members||peer.games||[]).find(m=>m.bag===i),td=el('td');
       const caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
-      const b=el('button',String(caption)+(key==='repeat'&&m?.retry?'*':''));b.disabled=!m;
+      const b=el('button',String(caption)+(['repeat','strategies'].includes(key)&&m?.retry?'*':''));b.disabled=!m;
       b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption);
       recordScore(i,m,b);
       b.onclick=()=>openInspector(key,m?.owner||peer,m);td.append(b);tr.append(td);
@@ -397,8 +419,8 @@ function standings(key){
   const scroll=el('div',undefined,'standings-scroll');
   scroll.append(table);
   const summary=el('section',undefined,'findings');
-  summary.append(el('h2','Findings'),findings);
-  container.replaceChildren(scroll);
+  summary.append(el('h2',findingsTitle),findings);
+  container.append(scroll);
   if(scoresByColumn.size)container.append(el('p','A green background marks the highest finished score in each game.','score-key'));
   container.append(summary);
 }
@@ -779,7 +801,7 @@ function side() {
     const members=runs.filter(r=>experimentKey(r)===key);
     const btn=el('button',experiment(members[0]).name);
     btn.setAttribute('aria-pressed',String(active&&experimentKey(active)===key));
-    btn.onclick=()=>{showView('overview');select(members.find(r=>r.recorded>0)||members[0]);};groups.append(btn);
+    btn.onclick=()=>{showView('overview');select(members.find(r=>r.recorded>0&&!isRetry(r))||members[0]);};groups.append(btn);
   }
   const archive=el('details');
   archive.append(el('summary','Earlier experiments'));
@@ -960,7 +982,7 @@ function drawDetails(){
     panel.replaceChildren(el('h2','How the two players decide'),el('p',experiments.quackle.method[0]),el('p','Both players run locally and use zero model tokens. Each has its own copy of the same shuffled bag.'),archive);return;
   }
   const models=new Map();
-  for(const r of records){const id=key==='strategies'?r.spec:r.model;if(!models.has(id))models.set(id,[]);models.get(id).push(r);}
+  for(const r of records){const id=key==='strategies'?strategyArm(r):r.model;if(!models.has(id))models.set(id,[]);models.get(id).push(r);}
   const counted=records.filter(r=>Number.isFinite(r.usage?.input)&&Number.isFinite(r.usage?.output));
   const usage=measurements(counted);
   panel.replaceChildren(el('h2','Experiment totals'),
@@ -1004,7 +1026,7 @@ function openInspector(key,peer,game){
   const dlg=$('run-inspector'),body=$('inspector-body');
   text('inspector-title',shortModel(peer)+(game?' · Game '+game.bag:''));
   body.replaceChildren();
-  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model && (key!=='strategies'||r.spec===peer.spec));
+  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model && (key!=='strategies'||strategyArm(r)===strategyArm(peer)));
   const addReplay=(owner,bag,label)=>{
     const button=el('button',label,'text-link');
     button.onclick=()=>{dlg.close();showView('results');select(runs.find(r=>r.run_id===owner.run_id)||owner,bag);$('active').scrollIntoView({block:'start'});};
@@ -1028,7 +1050,7 @@ function openInspector(key,peer,game){
       if(r.recorded)addReplay(r,r.bag,'Watch '+(r.bag?'game '+r.bag:'attempt'));
     }
     if(game && isRetry(peer)){
-      const original=experimentRecords(key).find(r=>!isRetry(r)&&r.model===peer.model&&r.bag===game.bag);
+      const original=experimentRecords(key).find(r=>!isRetry(r)&&r.model===peer.model&&r.bag===game.bag&&strategyArm(r)===strategyArm(peer));
       if(original){
         body.append(el('h3','Original attempt'),el('p',endingText(original)));
         if(original.recorded)addReplay(original,original.bag,'Watch the original attempt');
