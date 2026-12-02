@@ -292,10 +292,11 @@ let atHome=!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
+const compareExperiments=new Set(['everyone','permissive','catalog','open']);
 const viewNames=['overview','results','compare','details'];
 let currentView='overview';
 function showView(view) {
-  const available=active && experimentKey(active)==='everyone';
+  const available=active && compareExperiments.has(experimentKey(active));
   $('compare-tab').hidden=!available;
   currentView=viewNames.includes(view)?view:'overview';
   for (const name of viewNames) {
@@ -364,7 +365,7 @@ function paintCompare(){
       card.preview.append(tile);card.tiles.set(coord,tile);
     }
     card.score.textContent=row.after.total+' points';
-    card.status.textContent=row.turn===card.turns.length?'Finished on turn '+row.turn:'';
+    card.status.textContent=row.turn===card.turns.length?card.endLabel+' '+row.turn:'';
   }
   const grid=$('compare-boards');
   const ordered=$('compare-sort').checked?[...compareCards].sort((a,b)=>
@@ -385,9 +386,10 @@ function paintCompare(){
 }
 async function loadCompare(){
   const game=Number($('compare-game').value);
-  const {peers}=comparisonPlayers('everyone');
+  const experiment=experimentKey(active);
+  const {peers}=comparisonPlayers(experiment);
   const entries=peers.map(peer=>({peer,member:peer.members?.find(m=>m.bag===game)}));
-  const key=game+':'+entries.map(e=>e.member?.trajectory_id||e.peer.run_id).join(',');
+  const key=experiment+':'+game+':'+entries.map(e=>e.member?.trajectory_id||e.peer.run_id).join(',');
   if(key===compareKey){if(compareCards.length)paintCompare();return;}
   stopCompareReplay();
   compareKey=key;
@@ -406,7 +408,8 @@ async function loadCompare(){
       caption.append(score,el('span',shortModel(peer)));
       const status=el('small',turns.length?'':'No recorded turns');
       node.append(preview,caption,status);
-      return {node,turns,preview,score,status,tiles:new Map()};
+      const endLabel=peer.local||member?.ending==='ENV_DONE'?'Finished on turn':member?.ending?'Stopped after turn':'Last recorded turn';
+      return {node,turns,preview,score,status,endLabel,tiles:new Map()};
     }));
     if(version!==compareVersion)return;
     compareCards=cards;
@@ -741,8 +744,8 @@ function draw(previous=null) {
   const final=data.summary?.totals, group=new Map();
   for (const t of rows) group.set(t.game,t.after.total);
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
-  $('compare-tab').hidden=key!=='everyone';
-  if(currentView==='compare')showView(key==='everyone'?'compare':'overview');
+  $('compare-tab').hidden=!compareExperiments.has(key);
+  if(currentView==='compare')showView(compareExperiments.has(key)?'compare':'overview');
   standings(key);
   if(currentView==='details')drawDetails();
   const n=final?.length||((['open','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
