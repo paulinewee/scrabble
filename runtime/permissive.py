@@ -5,7 +5,7 @@ from collections import Counter
 
 from fullbag import as_option, end_menu
 from openplay import BudgetStop, SEEDS, Coach, Game, load_words
-from strategy import menu
+from strategy import greedy, menu
 
 LIMITS = (100_000, 128_000, 32_768)
 RULES = ("Choose a legal Scrabble move every turn, even when the list contains one option. "
@@ -62,7 +62,7 @@ def random_option(bag, turn, options):
     return random.Random(f"menu-fallback:{bag}:{turn}").choice(options)
 
 
-def match(bag, choose, emit, retry_choices=False, random_on_limit=False):
+def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False):
     game = Game(SEEDS[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
@@ -86,7 +86,12 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False):
         selected = None
         source = "model menu choice"
         end = "no valid model choice"
+        if greedy_reference:
+            source = "greedy menu choice"
+            selected = greedy(options)
         for _ in range(3):
+            if selected is not None:
+                break
             try:
                 raw, finish = choose(RETRY_RULES if retry_choices else RULES, prompt)
             except OutputBudgetExhausted:

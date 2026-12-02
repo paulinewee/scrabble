@@ -62,7 +62,7 @@ experiments.everyone={name:'Everyone plays multiple-choice Scrabble',question:'E
   setup:['I give all eleven models the same five games of solo Scrabble. Each game starts with 100 tiles in a fixed order. Every player sees the same first seven tiles. Players who use different letters build different boards and draw replacements at different times.',
     'Each turn, the referee lists up to seven legal moves with their scores and the letters each would leave. The model must pick a number, even when the list has just one move. Its goal is to finish with as many points as possible.'],
   method:['The referee applies the chosen move and refills the rack from the hidden bag. It asks again after an invalid answer. If the model gives three invalid answers, runs out of text allowance or gets cut off, the game stops without a final score.',
-    'Jev selects its move through a numbered choice interface. Its five games also appear in the Jev vs greedy comparison. DeepSeek’s five games also appear in the three-model comparison. They use these same rules and count once in this table.']};
+    'Jev selects its move through a numbered choice interface. Its five games also appear in the Jev vs greedy comparison. DeepSeek’s interrupted attempts are available in the three-model comparison.']};
 experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first assisted games',question:'DeepSeek’s first assisted games',
   setup:['These are the five original DeepSeek attempts. Each replay records whether the model or the referee selected the move.']};
 experiments.outputBudget={name:'Multiple-choice Scrabble with a visible token budget',question:'How do models play when they can see their remaining output tokens?',
@@ -122,7 +122,7 @@ function groupRuns(raw){
   return out;
 }
 async function readRun(run){
-  if(run.local)return get('/api/control');
+  if(run.local)return get(run.run_id==='local-greedy-menu'?'/api/menu-control':'/api/control');
   if(!run.members)return run.trajectory_id?readTrace(encodeURIComponent(run.trajectory_id)):{turns:[]};
   const parts=await Promise.all(run.members.map(async m=>{
     if(finalCache.has(m.trajectory_id))return finalCache.get(m.trajectory_id);
@@ -169,8 +169,8 @@ function standings(key){
   const columns=[...gameHeaders,'Total','Average','Median'];
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
-  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)).map(scorecard).map(rankedScorecard);
-  const greedy=['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.local&&experimentKey(r)==='open'):null;
+  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)&&!(key==='everyone'&&(r.local||r.model==='deepseek-ai/DeepSeek-V4.1-Flash'))).map(scorecard).map(rankedScorecard);
+  const greedy=['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.run_id===(key==='everyone'?'local-greedy-menu':'local-greedy-open')):null;
   if(greedy)peers.push(rankedScorecard(greedy));
   peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
   head.children[columns.indexOf('Average')].setAttribute('aria-sort','descending');
@@ -231,7 +231,7 @@ function standings(key){
     findings.append(el('li',(leaders.map(shortModel).join(' and '))+(leaders.length>1?' share':' has')+(key==='ranked'?' the highest finished score so far, ':' the highest five-game total among the models, ')+complete[0].points+' points.'));
   }
   if(greedy){
-    notes.push(el('p','The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models received a shorter list of legal moves.'));
+    notes.push(el('p',key==='everyone'?'Greedy picked the highest-scoring move on the referee’s menu each turn. Ties went to the first move in alphabetical order by its placement command.':'The greedy player used the same five tile orders. On every turn it searched the whole dictionary and took the highest-scoring legal move. The models received a shorter list of legal moves.'));
     for(const player of hosted){
       let games=0,wins=0,difference=0;
       for(const game of player.members||[]){
@@ -555,7 +555,7 @@ function openInspector(key,peer,game){
     body.append(button);
   };
   if(peer.local){
-    body.append(el('p','This computer player searches the word list and chooses the highest-scoring legal move. It uses zero model tokens.'));
+    body.append(el('p',peer.run_id==='local-greedy-menu'?'This computer player picks the highest-scoring move on the same referee menu the models receive. It uses zero model tokens.':'This computer player searches the word list and chooses the highest-scoring legal move. It uses zero model tokens.'));
     for(const g of game?[game]:peer.games)addReplay(peer,g.bag,'Watch game '+g.bag+' · '+g.points+' points');
   }else{
     const u=measurements(rows);
@@ -705,6 +705,7 @@ function draw(previous=null) {
   if(['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
     const sources={'random: reply output limit':'The reply reached its output limit. The referee drew this move at random.',
       'random: game output limit':'The game had no output tokens left. The referee drew this move at random.',
+      'greedy menu choice':'Greedy chose the highest-scoring move on the menu.',
       'model menu choice':'The model chose this move from the menu.',
       'only legal menu option':'The referee played the only listed move.',
       'model delegated to referee':'The model delegated this move to the referee.',

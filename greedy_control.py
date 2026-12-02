@@ -32,4 +32,27 @@ def main():
         print(bag,g.score,turn,end,flush=True)
     scores=[b["summary"]["total"] for b in bags.values()]
     save(ROOT/"results"/"greedy-reference.json",dict(turns=turns,byBag=bags,summary=dict(total=sum(scores),totals=scores)))
-if __name__=="__main__":main()
+def menu_control():
+    from library import check_openplay
+    from permissive import match
+    turns=[]
+    bags={}
+    for bag in range(1,len(SEEDS)+1):
+        played=[]
+        def emit(_, event):
+            if "outcome" in event:
+                played.append(event)
+        summary=match(bag, None, emit, greedy_reference=True)
+        check_openplay(played,summary,bag)
+        assert all(t["outcome"]["points"]==max(o["points"] for o in t["menu"]) for t in played)
+        turns.extend(played)
+        bags[bag]={"summary":summary}
+    scores=[b["summary"]["total"] for b in bags.values()]
+    save(ROOT/"results"/"greedy-menu-reference.json",dict(turns=turns,byBag=bags,summary=dict(total=sum(scores),totals=scores)))
+    print(scores, flush=True)
+
+if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--menu",action="store_true")
+    menu_control() if parser.parse_args().menu else main()

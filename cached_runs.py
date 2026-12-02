@@ -5,6 +5,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
+CONTROLS = (
+    ("open", "greedy-reference.json", "solo-scrabble-open-full-bag-v1"),
+    ("menu", "greedy-menu-reference.json", "solo-scrabble-permissive-full-bag-v2"),
+)
+
 def read_index():
     path = ROOT/"results"/"library.json"
     rows = json.loads(path.read_bytes()) if path.exists() else []
@@ -27,10 +32,11 @@ def finished_boards():
         path = ROOT/"results"/run["trajectory_id"]/"moves.json"
         for position in final_positions(path, path.stat().st_mtime_ns):
             entries.append(dict(run=run["run_id"], model=run["model"], spec=run["spec"], **position))
-    control = ROOT/"results"/"greedy-reference.json"
-    if control.exists():
+    for mode, filename, spec in CONTROLS:
+        control=ROOT/"results"/filename
+        if not control.exists():continue
         for position in final_positions(control, control.stat().st_mtime_ns):
-            entries.append(dict(run="local-greedy-open", model="local/greedy", spec="solo-scrabble-open-full-bag-v1", **position))
+            entries.append(dict(run="local-greedy-"+mode, model="local/greedy", spec=spec, **position))
     return entries
 
 @lru_cache(maxsize=512)
@@ -58,11 +64,12 @@ def viewer_runs():
             moves, conversation = folder/"moves.json", folder/"conversation.json"
             if moves.exists() and conversation.exists():
                 run["usage"] = recorded_usage(folder, moves.stat().st_mtime_ns, conversation.stat().st_mtime_ns)
-    ref=ROOT/"results"/"greedy-reference.json"
-    if ref.exists():
+    for mode, filename, spec in CONTROLS:
+        ref=ROOT/"results"/filename
+        if not ref.exists():continue
         control=json.loads(ref.read_text())
         games=[dict(bag=int(k),points=v["summary"]["total"],ending="ENV_DONE",recorded=True) for k,v in control["byBag"].items()]
-        runs.append(dict(run_id="local-greedy-open",trajectory_id=None,name="Greedy reference",spec="solo-scrabble-open-full-bag-v1",
+        runs.append(dict(run_id="local-greedy-"+mode,trajectory_id=None,name="Greedy reference",spec=spec,
                          model="local/greedy",created=None,status="local reference",ending="ENV_DONE",recorded=len(control["turns"]),
                          points=control["summary"]["total"],local=True,games=games))
     return runs

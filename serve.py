@@ -40,8 +40,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path=="/api/runs":
             runs=viewer_runs()
             self.send(json.dumps(dict(runs=runs,**state)).encode(),"application/json")
-        elif path=="/api/control":
-            ref=ROOT/"results"/"greedy-reference.json"
+        elif path in ("/api/control", "/api/menu-control"):
+            ref=ROOT/"results"/("greedy-reference.json" if path=="/api/control" else "greedy-menu-reference.json")
             if ref.exists(): self.send(ref.read_bytes(),"application/json")
             else: self.send_error(404)
         elif re.fullmatch(r"/api/conversation/(?:traj_[a-zA-Z0-9]+|jev-separate-decisions-game-[1-5])",path):

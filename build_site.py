@@ -3,7 +3,7 @@ import json
 import shutil
 from pathlib import Path
 
-from cached_runs import ROOT, finished_boards, viewer_runs
+from cached_runs import CONTROLS, ROOT, finished_boards, viewer_runs
 
 
 def build(destination):
@@ -24,9 +24,10 @@ def build(destination):
             source = ROOT/"results"/tid
             shutil.copyfile(source/"moves.json", api/"replay"/(tid+".json"))
             shutil.copyfile(source/"conversation.json", api/"conversation"/(tid+".json"))
-    control = ROOT/"results"/"greedy-reference.json"
-    if control.exists():
-        shutil.copyfile(control, api/"control.json")
+    for mode, filename, _ in CONTROLS:
+        control = ROOT/"results"/filename
+        if control.exists():
+            shutil.copyfile(control, api/("control.json" if mode=="open" else "menu-control.json"))
     (destination/".nojekyll").touch()
 
 
