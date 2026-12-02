@@ -59,10 +59,11 @@ const experiments = {
 };
 experiments.extended={...experiments.catalog,name:'Independent play · larger limits',question:'Can larger limits help the models finish?',method:[...experiments.catalog.method.slice(0,2),'Each model may use up to 65,536 output tokens per reply and 512,000 per game.']};
 experiments.everyone={name:'Everyone plays multiple-choice Scrabble',question:'Everyone plays multiple-choice Scrabble',
-  setup:['I give all eleven models the same five games of solo Scrabble. Each game starts with 100 tiles in a fixed order. Every player sees the same first seven tiles. Players who use different letters build different boards and draw replacements at different times.',
-    'Each turn, the referee lists up to seven legal moves with their scores and the letters each would leave. The model must pick a number, even when the list has just one move. Its goal is to finish with as many points as possible.'],
-  method:['The referee applies the chosen move and refills the rack from the hidden bag. It asks again after an invalid answer. If the model gives three invalid answers, runs out of text allowance or gets cut off, the game stops without a final score.',
-    'Jev selects its move through a numbered choice interface. Its five games also appear in the Jev vs greedy comparison. DeepSeek’s interrupted attempts are available in the three-model comparison.']};
+  setup:['My first nine players were Gemini 3.1 Pro, GPT-6 Astra, GPT-6.1 Sol, Qwen 3.6 35B, Inkling 2 Mini, Inkling 2 Small, Kimi K3, Claude Opus 5.5 and GLM 5.3.',
+    'I added Jev 1.14 to see how its choices stack up against those nine models and a greedy computer player. Jev picks a move by number. Greedy always picks the move on its menu worth the most points this turn. The goal for every player is the highest score at the end of the game.',
+    'All ten models play the same five tile orders. In each game, everyone starts with the same seven letters from a bag of 100 tiles. As players choose different words, their boards and racks start to differ.'],
+  method:['Each turn, the referee offers up to seven legal moves. It shows how many points each move would score and which letters would stay on the rack. The player picks a number, even when there is only one option. The referee plays that move and draws replacement tiles.',
+    'If a model gives an invalid answer, the referee asks again. A game ends without a final score if the model uses up its reply attempts or its text allowance before it can choose a move.']};
 experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first assisted games',question:'DeepSeek’s first assisted games',
   setup:['These are the five original DeepSeek attempts. Each replay records whether the model or the referee selected the move.']};
 experiments.outputBudget={name:'Multiple-choice Scrabble with a visible token budget',question:'How do models play when they can see their remaining output tokens?',
