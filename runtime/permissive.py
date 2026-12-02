@@ -62,7 +62,7 @@ def random_option(bag, turn, options):
     return random.Random(f"menu-fallback:{bag}:{turn}").choice(options)
 
 
-def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False):
+def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False, leave_values=None):
     game = Game(SEEDS[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
@@ -86,7 +86,12 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
         selected = None
         source = "model menu choice"
         end = "no valid model choice"
-        if greedy_reference:
+        if leave_values is not None:
+            source = "leave value menu choice"
+            for option in options:
+                option["leave_value"] = leave_values["".join(sorted(option["leave"]))]
+            selected = min(options, key=lambda o: (-o["leave_value"], -o["points"], o["command"]))
+        elif greedy_reference:
             source = "greedy menu choice"
             selected = greedy(options)
         for _ in range(3):

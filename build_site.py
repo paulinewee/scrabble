@@ -27,7 +27,7 @@ def build(destination):
     for mode, filename, _ in CONTROLS:
         control = ROOT/"results"/filename
         if control.exists():
-            shutil.copyfile(control, api/("control.json" if mode=="open" else "menu-control.json"))
+            shutil.copyfile(control, api/("control.json" if mode=="open" else f"{mode}-control.json"))
     (destination/".nojekyll").touch()
 
 

@@ -10,7 +10,7 @@ from cached_runs import ROOT, finished_boards, viewer_runs
 lock=threading.Lock()
 state={"syncing":False,"error":None}
 ASSETS={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
-ASSETS.update({"/maple.webp":("maple.webp","image/webp"), "/rl-tiles.webp":("rl-tiles.webp","image/webp"), "/words.json":("words.json","application/json"),
+ASSETS.update({"/quackle-study.html":("quackle-study.html","text/html"), "/maple.webp":("maple.webp","image/webp"), "/rl-tiles.webp":("rl-tiles.webp","image/webp"), "/words.json":("words.json","application/json"),
                "/wordnet-license.txt":("wordnet-license.txt","text/plain")})
 
 for asset in ("tiles.js","personal.js","solo-worker.js"):
@@ -40,8 +40,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path=="/api/runs":
             runs=viewer_runs()
             self.send(json.dumps(dict(runs=runs,**state)).encode(),"application/json")
-        elif path in ("/api/control", "/api/menu-control"):
-            ref=ROOT/"results"/("greedy-reference.json" if path=="/api/control" else "greedy-menu-reference.json")
+        elif path in ("/api/control", "/api/menu-control", "/api/leave-control"):
+            ref=ROOT/"results"/("greedy-reference.json" if path=="/api/control" else "leave-reference.json" if path=="/api/leave-control" else "greedy-menu-reference.json")
             if ref.exists(): self.send(ref.read_bytes(),"application/json")
             else: self.send_error(404)
         elif re.fullmatch(r"/api/conversation/(?:traj_[a-zA-Z0-9]+|jev-separate-decisions-game-[1-5])",path):

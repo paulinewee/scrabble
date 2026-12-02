@@ -25,41 +25,50 @@
 <li>Game length. In a full game, the player tries to play all 100 tiles.</li>
 </ul>
 <p>A Python program acts as the referee. It checks each move against the board, the letters on the player’s rack, and the dictionary. If the move is legal, it adds up the letter values and applies the bonuses on any squares the new tiles cover.</p>
-<h2>Who is playing?</h2>
-<p>In the first five-game comparison, Claude Opus 5.5, GPT-6 Astra, Gemini 3.1 Pro, GPT-6.1 Sol, Kimi K3 and GLM 5.3 each choose their own words. Inkling 2 Mini, Inkling 2 Small and DeepSeek V4.1 Flash try the same five games in a later experiment. For each game, everyone starts with the same seven letters and the same order of tiles to draw.</p>
-<h2>What does “greedy” mean?</h2>
-<p>Imagine you can score 24 points now and use up your S, or score 20 and keep it. A greedy player takes the 24. A player thinking ahead might keep the S, hoping to turn CAT into CATS while also spelling a word in the other direction. Both words would score. Saving the S pays off only if that opportunity actually appears.</p>
 <h2>What would it mean to solve solo Scrabble?</h2>
 <p>Solving a game means proving what result a player can achieve with the best possible play under its rules. For solo Scrabble, the result we care about is the final score. Because the next tile is hidden, a solution would tell us how to play the board and rack we can see to get the highest final score <em>on average</em> across possible draws.</p>
-<p>A tactic like saving an S can pay off if it lets you extend a word later. Whether saving it is worth giving up points now depends on the spaces left on the board, the other letters you keep, and what you might draw. We have no proven best strategy for this experiment. Playing the same shuffles lets us compare how well different strategies work on those games.</p>
-<h2>What are the letters you keep worth?</h2>
-<p>Scrabble players call the tiles they keep their “leave.” Quackle, a program that plays competitive Scrabble, ranks a move by adding its points to an estimate for those leftover letters. Its designers give an example where OCEAN scores 19 and leaves E and R. Their table values that pair at 4.79, so Quackle rates the move at 23.79. The scoreboard still goes up by 19. Quackle then tries promising moves against different possible draws. <a href="https://people.csail.mit.edu/jasonkb/quackle/doc/how_quackle_plays_scrabble.html">How Quackle evaluates a move</a>.</p>
-<p>You can see the same decision in one of our games. GPT-6 Astra plays WICK for 13 points and keeps three U’s and a T. Before you advance the replay, look at the board. Where could those U’s go? Once the bag is empty, you can see every tile you have left and test the possible ways to play them out. <a href="#run=evr_9360c8830f694f16b9579cd1c6233ecc&amp;game=1&amp;turn=3&amp;view=results">Watch Astra play WICK</a>.</p>
+<p>A tactic like saving an S can pay off if it lets you extend a word later. Whether saving it is worth giving up points now depends on the spaces left on the board, the other letters you keep, and what you might draw. We have no proven best strategy for this experiment.</p>
+<p>The greedy choice of picking the highest possible score per turn seems intuitive, but is it actually the best approach? Playing the same shuffles lets us compare how well different strategies work on those games.</p>
 <h2>What I want to find out</h2>
 <ol><li>Can a model give up a few points now and earn more by the end of the game? I compare its final score with a greedy player starting from the same bag.</li>
 <li>Can it spot moves that score several ways at once? A single tile might make a plural, finish a crossing word and land on a bonus square.</li>
 <li>What shape does a high-scoring board take? Long words can open paths to distant triple-word squares. A tightly packed board can let one play score several crossing words.</li>
 <li>Is there a simple tactic worth repeating across many bags, or does the best move keep changing with the letters? Five good games can suggest a tactic. I would try the tactic again with different orders of letters to see whether it still helps.</li></ol>
-<h2>Where reinforcement learning comes in</h2>
-<p>So far, I’ve asked existing models to play and recorded their scores. Each model uses the abilities it already has. It can take advice during a game, but that advice does not permanently change how it plays. In a later training experiment, the model would play many games and use its final scores to change how it chooses moves. I’d then test it on bags it never saw during training.</p>
-<details class="next-study"><summary>How I would test whether training helps</summary>
-<p>I’d start by giving an affordable model and a greedy computer player the same list of legal moves. That lets me test a specific skill. Can the model see a move that earns fewer points now and recognize that it sets up a better finish?</p>
-<p>First I’d have the computer play out different possibilities for the unseen tiles. That tells me whether choosing a different move could reasonably help. Then I’d teach the model using those examples, save a copy, and let it play whole games where its final points guide further training.</p>
-<p>I’d give the original model, the copy that learned from examples, and the model that learned from game scores the same new games. I’d compare points and the number of games each finishes. Then I’d ask them to find their own words again to see how much of the improvement carries over.</p></details>
-<details id="word-search"><summary>Look up a word from the games</summary>
-<p>Search words the players spelled, words formed where tiles crossed, and words they tried to play. A word can appear in the dictionary and still be impossible to place on a particular board.</p>
-<label for="search-word">Word</label> <input id="search-word" type="search" autocomplete="off" placeholder="e.g. wit" maxlength="15">
-<div id="search-results"></div></details>
-<h2>Watch a game</h2>
-<p>Pick an experiment below. Open Results to see scores and the last recorded board for each game. Press Replay game to watch how it got there.</p><nav id="home-experiments" aria-label="Explore experiments"></nav></article></section>
+<h2>Results</h2>
+<p>I started with open-ended Scrabble, where each model had to find its own words. Both Inkling models ran out of text before finishing any of their five games, so I switched to multiple choice. The referee shows the legal moves and their scores, and the player picks a number.</p>
+<p>Greedy gets the same choices and always takes the most points it can that turn. I thought that would be hard to beat. But across five games, <strong>all ten models scored more than Greedy.</strong> Picking the highest score on every turn didn’t give Greedy the best total. Sometimes it’s worth taking a few points less to keep a tile like an S. If you can use it later to extend one word and spell another across it, you score both words in one turn.</p>
+<p><strong>Jev had the best average, even though it won only one game.</strong> It took Game 1 with 810 points. Greedy won Game 2, Gemini won Game 3, GPT-6.1 Sol won Game 4, and Qwen won Game 5. That last game helps explain the overall result. Qwen scored 869, the highest score anyone got, but Jev still earned 836 on the same bag. Qwen gained 33 points on Jev there. In Game 1, Jev had gained 120 on Qwen. Add up all five games and Jev averaged 767.4 points per game, ahead of Qwen’s 754.6.</p>
+<p><strong>Why did Jev finish first?</strong> Start with one rule. If you use all seven tiles from your rack in one turn, you score the word and get another 50 points. Jev did that ten times. Greedy did it three times. That gave Jev 350 extra points in a contest it won by 346. Take those bonuses off both scorecards and Greedy is four points ahead. Qwen, the runner-up, scored 86 more points than Jev from the words themselves. Jev earned three more bonuses than Qwen. That added 150 points and gave Jev the series by 64.</p>
+<p>I went back to the menus to see whether Greedy had simply overlooked good words. Every time the referee offered Greedy a move that used all seven tiles, Greedy took it. Jev did too. The difference came earlier. By the time they picked a word, Jev had reached ten positions where it could empty its rack. Greedy had reached only three.</p>
+<p><strong>Here’s one of those positions, one turn before the bonus.</strong> In Game 3, Jev could play EF for 20 points. The E was already on the board, so it would use just the F from its rack and draw one replacement. Instead Jev played FIGHT for 18. This time the I was already on the board. Jev used four tiles, kept N, N and U, and got to draw four replacements.</p>
+<p>Those four tiles were M, a blank, E and I. Jev could now spell MINUEND, using the blank for D. The word earned 10 points. It also formed ME across the board for another 4. Then came the 50 for emptying the rack. That made 64 points on this turn and <strong>82 over the two turns</strong>.</p>
+<p>I replayed the turn to see what the extra two points for EF would have bought. I kept the board and the order of the bag exactly the same. After EF, the one replacement tile was M. The best move on the next menu was HM for 24. Taking EF would have earned <strong>44 over the same two turns</strong>. Playing four tiles instead of one let Jev reach the blank while it could still use it.</p>
+<p>Could Jev have counted on that? It knew how many tiles it would draw. It couldn’t see which ones were coming. I tried the two choices again with 100 different shuffles of the remaining bag. Each time, both choices faced the same shuffle, and I took the highest score offered on the next turn. FIGHT won 50 of those two-turn comparisons, EF won 48, and two ended level. Across those shuffles FIGHT averaged 46.3 points and EF averaged 47.6. Jev had a reason to try for a new rack. The particular draw it got made that choice worth far more than usual.</p>
+<h2>Four things I’d take from Jev’s games</h2>
+<ul>
+<li><strong>When the points are tied, compare the letters you’ll keep.</strong> In Game 1, DODO and DIDO both scored 27 in the same spot. Jev played DODO and kept an I with its two N’s. DIDO would have left an O with the same two N’s. I tried both with the actual next draw. The I let Jev play ANTEING for 75. With the O, its best option was TONNAGE for 63. Both choices earned the seven-tile bonus. Keeping a different vowel was worth 12 points on that draw.</li>
+<li><strong>Before giving up points, count how many new tiles you’ll get.</strong> FIGHT cost Jev two points and bought three extra draws. That was an unusual choice for Jev. Across 123 turns it picked a move below the highest available score just three times. Qwen did that 29 times and finished second.</li>
+<li><strong>Check whether a blank lets you use the whole rack.</strong> A blank earns zero for its letter, but it can stand for whichever letter a word needs. Jev used a blank in five of its ten seven-tile plays. Greedy used one in two of its three. MINUEND is a good example. The blank itself added nothing to the word’s 10 points. Filling the missing D let Jev collect the extra 50.</li>
+<li><strong>An ordinary stretch of board can be worth more than a red bonus square.</strong> Five of Jev’s ten rack-clearing plays covered neither a new double-word square nor a new triple-word square. The 50 points still counted in full. I also checked the diagonal bonus squares, where Jev’s boards looked more filled in than Greedy’s. They added 868 points to Jev’s words and 869 to Greedy’s. That difference was one point. The difference from emptying the rack was 350.</li>
+</ul>
+</article></section>
 <p id="empty" hidden></p><div id="content" hidden><h1 id="title"></h1>
 <div id="view-tabs" role="tablist" aria-label="Experiment view">
 <button id="overview-tab" role="tab" aria-controls="overview" aria-selected="true">Overview</button>
 <button id="results-tab" role="tab" aria-controls="results" aria-selected="false" tabindex="-1">Results</button>
+<button id="turns-tab" role="tab" aria-controls="turns" aria-selected="false" tabindex="-1" hidden>Turns</button>
+<button id="highlights-tab" role="tab" aria-controls="highlights" aria-selected="false" tabindex="-1" hidden>Highlights</button>
 <button id="compare-tab" role="tab" aria-controls="compare" aria-selected="false" tabindex="-1" hidden>Compare</button>
 <button id="details-tab" role="tab" aria-controls="details" aria-selected="false" tabindex="-1">Details</button>
 </div>
 <section class="intro" id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0"><div id="description"></div><section id="method"><h2>How this experiment works</h2><div id="method-body"></div></section></section>
+<section id="turns" role="tabpanel" aria-labelledby="turns-tab" hidden>
+<div class="compare-controls"><select id="turns-game" aria-label="Game"></select></div>
+<p id="turns-status" role="status"></p><div id="turns-table" class="standings-scroll"></div>
+<section id="turns-analysis" class="findings" hidden><h2>What shaped this game?</h2><ul></ul></section>
+</section>
+<section id="highlights" role="tabpanel" aria-labelledby="highlights-tab" hidden>
+<p role="status" id="highlights-status"></p><div class="highlight-groups" id="highlight-groups"></div></section>
 <section id="compare" role="tabpanel" aria-labelledby="compare-tab" hidden>
 <div class="compare-controls"><select id="compare-game" aria-label="Game to compare"><option value="1">Game 1</option><option value="2">Game 2</option><option value="3">Game 3</option><option value="4">Game 4</option><option value="5">Game 5</option></select>
 <label for="compare-turn">Turn <output id="compare-position" for="compare-turn">1</output></label><input id="compare-turn" type="range" min="1" max="1" value="1">

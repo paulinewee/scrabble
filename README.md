@@ -2,7 +2,7 @@
 
 Would you spend your last S for 24 points, or take 20 and save it to turn CAT into CATS later? I use solo Scrabble to test whether language models can plan beyond their next move. Each model plays alone, draws seven letters at a time from a bag of 100, and tries to earn the highest final score.
 
-I run the games on Trajectory and give each model the same tile orders. In some experiments, the models come up with their own words. In others, a Python referee offers legal moves and the models choose. The referee scores every play. A greedy computer player gives us a score to beat by always taking the most points available that turn.
+I run the games on Trajectory and give each model the same tile orders. In some experiments, the models come up with their own words. In others, a Python referee offers legal moves and the models choose. The referee scores every play. A Greedy player gives us a score to beat by always taking the most points available that turn.
 
 These games measure how the models play today. The next question is whether training on final scores can help them make better moves when they face a new bag of letters.
 
