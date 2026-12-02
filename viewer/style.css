@@ -12,8 +12,8 @@
 .score-standings tr > :nth-last-child(-n+3){background:#edf3eb}
 .score-standings tr > td:nth-last-child(-n+3){font-weight:400}
 #standings .player-column,#standings tr > td:first-child + th{text-align:left}
-#standings tr:first-child > *{border-bottom:2px solid #9baaa0}
-#standings tr:not(:first-child):not(:last-child) > *{border-bottom:1px solid #d2dad3}
+.score-standings tr:first-child > *{border-bottom:2px solid #9baaa0}
+.score-standings tr:not(:first-child):not(:last-child) > *{border-bottom:1px solid #d2dad3}
 
 #method{margin-top:20px}
 #method h2{margin-bottom:6px}
