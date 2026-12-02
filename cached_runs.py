@@ -6,6 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 
 CONTROLS = (
+    ("repeat-menu","repeat-menu-reference.json","solo-scrabble-permissive-full-bag-new-orders"),
+    ("repeat-leave","repeat-leave-reference.json","solo-scrabble-permissive-full-bag-new-orders"),
     ("open", "greedy-reference.json", "solo-scrabble-open-full-bag-v1"),
     ("leave", "leave-reference.json", "solo-scrabble-permissive-full-bag-v2"),
     ("menu", "greedy-menu-reference.json", "solo-scrabble-permissive-full-bag-v2"),
@@ -15,6 +17,7 @@ def read_index():
     path = ROOT/"results"/"library.json"
     rows = json.loads(path.read_bytes()) if path.exists() else []
     records = sorted((ROOT/"results").glob("jev-separate-decisions-game-[1-5]/record.json"))
+    records += sorted((ROOT/"results").glob("repeat-jev-separate-decisions-game-*/record.json"))
     rows[:0] = [json.loads(record.read_bytes()) for record in records]
     return rows
 
@@ -37,7 +40,7 @@ def finished_boards():
         control=ROOT/"results"/filename
         if not control.exists():continue
         for position in final_positions(control, control.stat().st_mtime_ns):
-            entries.append(dict(run="local-greedy-"+mode, model="local/leave" if mode=="leave" else "local/greedy", spec=spec, **position))
+            entries.append(dict(run="local-greedy-"+mode, model="local/leave" if mode.endswith("leave") else "local/greedy", spec=spec, **position))
     return entries
 
 @lru_cache(maxsize=512)
@@ -70,7 +73,7 @@ def viewer_runs():
         if not ref.exists():continue
         control=json.loads(ref.read_text())
         games=[dict(bag=int(k),points=v["summary"]["total"],ending="ENV_DONE",recorded=True) for k,v in control["byBag"].items()]
-        runs.append(dict(run_id="local-greedy-"+mode,trajectory_id=None,name="Leave value player" if mode=="leave" else "Greedy reference",spec=spec,
-                         model="local/leave" if mode=="leave" else "local/greedy",created=None,status="local reference",ending="ENV_DONE",recorded=len(control["turns"]),
+        runs.append(dict(run_id="local-greedy-"+mode,trajectory_id=None,name="Leave value player" if mode.endswith("leave") else "Greedy reference",spec=spec,
+                         model="local/leave" if mode.endswith("leave") else "local/greedy",created=None,status="local reference",ending="ENV_DONE",recorded=len(control["turns"]),
                          points=control["summary"]["total"],local=True,games=games))
     return runs

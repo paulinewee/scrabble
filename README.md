@@ -17,6 +17,12 @@ To preview the same build locally, run `python3 -m http.server 8000 --directory 
 
 Open the [local run explorer](http://localhost:8773/) to browse all cached runs, games, racks, legal alternatives and model replies. To restart it from the project root, run `.venv/bin/python -B serve.py`. **Sync runs** reads Scrabble evaluations under Test Agent from the saved pauline profile. Cached games work offline. The browser receives only run metadata and game records.
 
+## Everyone plays multiple-choice Scrabble, again
+
+The repeat gives the ten players from the original leaderboard ten new shared tile orders. The referee uses the same move generator and scoring. Each player gets a separate board. The greedy and leave value players also play all ten games. The repeat has its own scoreboard, partial and complete replays, and turn-by-turn comparisons. [See the repeat](https://soloscrabble.vercel.app/#experiment=repeat&view=results)
+
+The ten shuffle seeds are recorded as `REPEAT_SEEDS` in `runtime/openplay.py`. The launchers are `repeat_tournament.py` for the chat models and `repeat_jev.py` for Jev’s decision interface. The two local comparison players use `repeat_controls.py` with the pinned Quackle leave table. Opening or building the website reads the saved results offline.
+
 ## Free-form pilot
 
 One model plays three independent eight-turn games in order. Its reward is the sum of placement points across all 24 turns. It receives only the current board, rack, bag count, score and its earlier strategy notes. The server shuffles a fresh 100-tile English bag for each game. Seeds are private to the referee during play and published in the source for reproducibility.

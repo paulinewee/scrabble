@@ -79,7 +79,15 @@ experiments.quackle={
     'Both see up to seven legal moves from the same referee. As their choices diverge, so do their boards and future menus. Use Compare to watch both boards turn by turn.'],
   method:['The leave value player looks up its remaining letters in Quackle’s TWL06 table before drawing replacements. It breaks ties by immediate score, then by placement command. Greedy uses immediate score and the same placement tie-break. Both follow their rule until the game ends.']
 };
+experiments.repeat={
+  name:'Everyone plays multiple-choice Scrabble, again',
+  question:'Everyone plays multiple-choice Scrabble, again',
+  setup:['I wanted to see whether the results would hold if we played again with different letters. I shuffled ten new bags of 100 tiles and gave every player its own copy of each tile order. Would the same models still come out ahead? Would they still beat greedy?',
+    'The same ten models play again. Greedy and the leave value player also play all ten games. Compare players within each column. Game 1 here starts with different letters from Game 1 in the first experiment.'],
+  method:[experiments.everyone.method[0], 'Opus and Qwen use the shorter reply format from their earlier completed games. Jev chooses through its numbered decision interface. A model that stops early gets a partial replay and no final score.']
+};
 function experimentKey(run){
+  if(run.spec.includes('permissive-full-bag-new-orders'))return 'repeat';
   if(run.model==='local/leave'||run.run_id==='local-menu-greedy-quackle')return 'quackle';
   if(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-'))return 'jev';
   if(run.spec==='solo-scrabble-permissive-full-bag-v3')return 'outputBudget';
@@ -96,8 +104,8 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['quackle','open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
-const gameCount = key => key==='ranked'?1:5;
+const multi = key => ['repeat','quackle','open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
+const gameCount = key => key==='repeat'?10:key==='ranked'?1:5;
 const isRetry = run => run.spec.includes('-full-bag-retry-')||(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-') && run.spec.includes('-retry-'));
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
 function runName(run){
@@ -133,6 +141,7 @@ function groupRuns(raw){
 }
 async function readRun(run){
   if(run.local){
+    if(experimentKey(run)==='repeat')return get(run.model==='local/leave'?'/api/repeat-leave-control':'/api/repeat-menu-control');
     if(run.model==='local/leave')return get('/api/leave-control');
     return get(run.run_id==='local-greedy-open'?'/api/control':'/api/menu-control');
   }
@@ -148,7 +157,7 @@ async function readRun(run){
   return {turns,byBag,conversations:parts.flatMap(p=>p.conversations||[]),summary:run.points==null?null:{total:run.points,totals:Array.from({length:Math.max(...run.members.map(m=>m.bag))},(_,i)=>byBag[i+1]?.summary?.total??null)}};
 }
 function scorecard(peer){
-  if(!peer.members||!['open','everyone','jev'].includes(experimentKey(peer))||isRetry(peer))return peer;
+  if(!peer.members||!['open','everyone','jev','repeat'].includes(experimentKey(peer))||isRetry(peer))return peer;
   const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model);
   if(!retries.length)return peer;
   const confirmed=retries.find(run=>run.run_id==='evr_586af6876a984b56b1399772b1dfe49e' &&
@@ -177,12 +186,28 @@ function belongsToComparison(run,key){
 }
 function comparisonPlayers(key){
   let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)&&!(key==='everyone'&&(r.local||r.model==='deepseek-ai/DeepSeek-V4.1-Flash'))).map(scorecard).map(rankedScorecard);
-  const greedy=['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.run_id===(key==='everyone'?'local-greedy-menu':'local-greedy-open')):null;
+  if(key==='repeat'){
+    const byModel=new Map();
+    for(const player of peers.filter(p=>!p.local)){
+      if(!byModel.has(player.model))byModel.set(player.model,{...player,members:[]});
+      for(const game of player.members){
+        byModel.get(player.model).members.push({...game,owner:game.owner||player});
+      }
+    }
+    peers=peers.filter(p=>p.local);
+    for(const player of byModel.values()){
+      player.members.sort((a,b)=>a.bag-b.bag);
+      player.points=player.members.length===10 && player.members.every(m=>m.ending==='ENV_DONE'&&Number.isFinite(m.points))
+        ?player.members.reduce((sum,m)=>sum+m.points,0):null;
+      peers.push(rankedScorecard(player));
+    }
+  }
+  const greedy=['jev','outputBudget','repeat','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.run_id===(key==='repeat'?'local-greedy-repeat-menu':key==='everyone'?'local-greedy-menu':'local-greedy-open')):null;
   if(key==='everyone'){
-    const leave=runs.find(r=>r.model==='local/leave');
+    const leave=runs.find(r=>r.run_id==='local-greedy-leave');
     if(leave)peers.push(rankedScorecard(leave));
   }
-  if(greedy)peers.push(rankedScorecard(greedy));
+  if(greedy && !peers.some(p=>p.run_id===greedy.run_id))peers.push(rankedScorecard(greedy));
   peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
   return {peers,greedy};
 }
@@ -201,6 +226,18 @@ function experimentFindings(key,peers){
       'Game 2 decided the result. Greedy scored 818 to 640, a 178-point gap. Across the other four games combined, the leave value player led by 98.',
       'The leave value player had steadier scores, with a standard deviation of '+leave.standardDeviation.toFixed(1)+' points, compared with '+greedy.standardDeviation.toFixed(1)+' for greedy. In game 2 it still finished with an unplayable Q. A rack’s estimated value cannot guarantee a place to use it.'
     ];
+  }
+  if(key==='repeat' && greedy){
+    const first=comparisonPlayers('everyone').peers.filter(p=>!p.local&&p.points!=null);
+    const findings=[scored.length+' of 100 model games have final scores. Greedy scored '+num(greedy.points)+' on the ten new tile orders.'];
+    if(leader)findings.push(shortModel(leader)+' leads the models with ten final scores at '+num(leader.points)+' points. '+complete.filter(p=>p.points>greedy.points).length+' of the '+complete.length+' models with a ten-game total beat greedy.');
+    if(games.length===100 && games.every(g=>g.ending) && first.length && leader)findings.push(shortModel(first[0])+' led the first experiment. '+shortModel(leader)+' had the highest complete ten-game total on the new tile orders.');
+    if(games.some(g=>g.retry))findings.push('* GLM played these tile orders a second time. Its original replies often included explanations. On the retry, every turn explicitly required a single digit. Select GLM to inspect its attempts.');
+    const limited=games.filter(g=>g.ending==='TRUNCATION');
+    if(limited.length)findings.push(limited.map(g=>shortModel(g)+' game '+g.bag).join(', ')+(limited.length===1?' reached its':' reached their')+' text allowance before the game finished. The table excludes those partial scores from averages and totals.');
+    const invalid=games.filter(g=>g.end_condition==='no valid model choice');
+    if(invalid.length)findings.push(invalid.length+' games stopped after three replies in a row failed the answer-format rule. For example, GLM sometimes named a move and explained it when the referee required just its number. You can open a stopped game to read those replies.');
+    return findings;
   }
   if(key==='everyone' && leader && runner && greedy){
     const above=complete.filter(p=>p.points>greedy.points).length;
@@ -250,18 +287,18 @@ function standings(key){
   if(container.hidden)return;
   const table=el('table'),head=el('tr');
   table.classList.add('score-standings');
-  const gameColumns=['Player','Game 1','Game 2','Game 3','Game 4','Game 5'];
+  const gameColumns=['Player',...Array.from({length:gameCount(key)},(_,i)=>'Game '+(i+1))];
   const gameHeaders=key==='ranked'?['Player','Earlier game','This game','Tiles placed','Backup plays']:
     key==='open'?['Rank',...gameColumns]:gameColumns;
   const columns=[...gameHeaders,'Total','Average','Median'];
-  if(['everyone','quackle'].includes(key)){
+  if(['repeat','everyone','quackle'].includes(key)){
     columns.push('Std. dev.');
     table.classList.add('with-deviation');
   }
   columns.forEach(label=>{
     const heading=el('th',label,label==='Player'?'player-column':undefined);
-    if(/^Game [1-5]$/.test(label)||['Earlier game','This game'].includes(label)){
-      const game=Number(label.slice(-1))||1;
+    if(/^Game \d+$/.test(label)||['Earlier game','This game'].includes(label)){
+      const game=Number(label.split(' ')[1])||1;
       const link=el('a',label,'game-heading');
       link.href='#'+new URLSearchParams({experiment:label==='Earlier game'?'open':key,view:'turns',game});
       link.setAttribute('aria-label',label+' scores by turn');
@@ -297,7 +334,7 @@ function standings(key){
     for(let i=1;i<=gameCount(key);i++){
       const m=(peer.members||peer.games||[]).find(m=>m.bag===i),td=el('td');
       const caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
-      const b=el('button',String(caption));b.disabled=!m;
+      const b=el('button',String(caption)+(key==='repeat'&&m?.retry?'*':''));b.disabled=!m;
       b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption);
       recordScore(i,m,b);
       b.onclick=()=>openInspector(key,m?.owner||peer,m);td.append(b);tr.append(td);
@@ -305,7 +342,7 @@ function standings(key){
     const member=peer.members?.[0];
     if(key==='ranked')tr.append(el('td',member?.placed??member?.visible_tiles??'—'),el('td',member?.backup_plays??'—'));
     tr.append(el('td',peer.points??'—'),el('td',peer.average==null?'—':Number(peer.average.toFixed(1))),el('td',peer.median??'—'));
-    if(['everyone','quackle'].includes(key))tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
+    if(['repeat','everyone','quackle'].includes(key))tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
     table.append(tr);
   }
   for(const scores of scoresByColumn.values()){
@@ -337,7 +374,7 @@ let atHome=!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
-const compareExperiments=new Set(['quackle','everyone','permissive','catalog','open']);
+const compareExperiments=new Set(['repeat','quackle','everyone','permissive','catalog','open']);
 const viewNames=['overview','results','turns','highlights','compare','details'];
 let currentView='overview';
 function showView(view) {
@@ -387,8 +424,14 @@ $('compare-play').onclick=()=>{
   },1100);
 };
 $('compare-sort').onchange=()=>paintCompare();
+function compareGameOptions(key){
+  const select=$('compare-game'),count=gameCount(key);
+  if(select.options.length!==count)select.replaceChildren(...Array.from({length:count},(_,i)=>new Option('Game '+(i+1),String(i+1))));
+}
 function setCompareLocation(params){
-  $('compare-game').value=String(Math.max(1,Math.min(5,Number(params.get('game'))||1)));
+  const key=params.get('experiment') || (active && experimentKey(active)) || (params.get('run')?'repeat':'everyone');
+  compareGameOptions(key);
+  $('compare-game').value=String(Math.max(1,Math.min(gameCount(key),Number(params.get('game'))||1)));
   compareTurn=Math.max(1,Number(params.get('turn'))||1);
 }
 if(linkedView(hash)==='compare')setCompareLocation(hash);
@@ -633,6 +676,7 @@ async function loadTurns(){
   }
 }
 async function loadCompare(){
+  compareGameOptions(experimentKey(active));
   const game=Number($('compare-game').value);
   const experiment=experimentKey(active);
   const {peers}=comparisonPlayers(experiment);
@@ -691,7 +735,7 @@ function side() {
   groups.replaceChildren();
   const archived=new Set(['originalDeepSeek','ranked','full','menu','free']);
   const present=new Set(runs.map(experimentKey));
-  const keys=new Set(['everyone','quackle','jev','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
+  const keys=new Set(['repeat','everyone','quackle','jev','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
   for(const key of keys){
     if(key==='jev'||key==='catalog')continue;
     const members=runs.filter(r=>experimentKey(r)===key);
@@ -866,7 +910,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
+  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['jev','outputBudget','repeat','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -1048,7 +1092,9 @@ function draw(previous=null) {
   }
   const tabs=[];
   const scale=Math.max(1,...group.values(),...ref);
-  for(const g of (isRetry(active)?replayBags(active):Array.from({length:n},(_,i)=>i+1))){
+  const gameNumbers=key==='repeat'&&active.members ? active.members.map(m=>m.bag).sort((a,b)=>a-b)
+    :isRetry(active)?replayBags(active):Array.from({length:n},(_,i)=>i+1);
+  for(const g of gameNumbers){
     const b=el('button',undefined,'game');b.append(el('span','Game '+g),el('b',(final?.[g-1]??group.get(g)??'—')+(ref[g-1]!=null?' / '+ref[g-1]:'')));
     if(ref.length&&group.has(g)){
       const bars=el('div',undefined,'bars');
@@ -1080,7 +1126,7 @@ function draw(previous=null) {
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
   showOtherMoves(row);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
-  if(['quackle','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
+  if(['repeat','quackle','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
     const sources={'random: reply output limit':'The reply reached its output limit. The referee drew this move at random.',
       'random: game output limit':'The game had no output tokens left. The referee drew this move at random.',
       'leave value menu choice':'The player chose the highest leave value on the menu.',

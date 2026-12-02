@@ -8,6 +8,7 @@ from game import Game, load_words, label, shifted, PREMIUM
 from coach import Coach
 
 SEEDS=(1300027,2410199,3761147,4932137,5190119)
+REPEAT_SEEDS=(63078179,94021643,78319421,59043837,82504739,138729413,287651893,329184671,457892309,561374827)
 MODELS=("anthropic/claude-opus-5.5","openai/gpt-6-astra","google/gemini-3.1-pro-preview",
         "openai/gpt-6.1-sol","moonshotai/kimi-k3","z-ai/glm-5.3")
 INPUT_LIMIT=300_000
@@ -170,7 +171,8 @@ def main():
         input_cap, output_cap, reply_cap = EXTENDED_LIMITS
     permissive = "--permissive" in sys.argv
     random_on_limit = "--random-on-output-limit" in sys.argv
-    retry_choices = "--retry-choices" in sys.argv or random_on_limit
+    digit_only = "--digit-only" in sys.argv
+    retry_choices = "--retry-choices" in sys.argv or random_on_limit or digit_only
     if permissive:
         import permissive as assisted
         input_cap, output_cap, reply_cap = assisted.RETRY_LIMITS if retry_choices else assisted.LIMITS
@@ -207,7 +209,7 @@ def main():
     reason="ERROR"
     try:
         bag=int(os.environ["BAG_NUMBER"])
-        result=assisted.match(bag,choose,emit,retry_choices=retry_choices,random_on_limit=random_on_limit) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
+        result=assisted.match(bag,choose,emit,retry_choices=retry_choices,random_on_limit=random_on_limit,digit_only=digit_only,seeds=REPEAT_SEEDS if "--new-orders" in sys.argv else SEEDS) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
         if result["end_condition"] in {"model-token budget","reply cut off before a complete move"}:
             reason="TRUNCATION"
         elif result["end_condition"]=="no valid model choice":

@@ -62,8 +62,8 @@ def random_option(bag, turn, options):
     return random.Random(f"menu-fallback:{bag}:{turn}").choice(options)
 
 
-def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False, leave_values=None):
-    game = Game(SEEDS[bag-1], load_words())
+def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False, leave_values=None, seeds=SEEDS, digit_only=False):
+    game = Game(seeds[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
     exchanges = turn = 0
@@ -82,6 +82,12 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
                             for i, o in enumerate(options, 1))
         prompt = (f"Turn {turn+1}. Rack {before['rack']}. Bag count {len(game.bag)}. "
                   f"Score {game.score}.\n{game.diagram()}\n{listing}")
+        rules = RETRY_RULES if retry_choices else RULES
+        if digit_only:
+            rules = ("Maximize your final solo Scrabble score. Pick one listed move. "
+                     "Your entire response must be one digit. No words, punctuation, markdown, or explanation.")
+            prompt += (f"\nAllowed answers: {', '.join(str(i) for i in range(1,len(options)+1))}. "
+                       "Send just the digit for your move, like 1. End your reply immediately after the digit.")
         attempts = []
         selected = None
         source = "model menu choice"
@@ -98,7 +104,7 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
             if selected is not None:
                 break
             try:
-                raw, finish = choose(RETRY_RULES if retry_choices else RULES, prompt)
+                raw, finish = choose(rules, prompt)
             except OutputBudgetExhausted:
                 if not random_on_limit:
                     raise
@@ -117,13 +123,13 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
                     break
                 if retry_choices:
                     attempts[-1]["error"] = "Reply cut off. Send just PICK and its number."
-                    prompt += "\nYour reply was cut off. Send only PICK and the number."
+                    prompt += "\nSend only one digit." if digit_only else "\nYour reply was cut off. Send only PICK and the number."
                     continue
                 break
             if finish != "stop":
                 raise RuntimeError(f"Unexpected provider ending: {finish}")
             end = "no valid model choice"
-            if retry_choices:
+            if retry_choices and not digit_only:
                 selected = explicit_choice(raw, options)
                 if selected is not None:
                     break
@@ -143,7 +149,7 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
         counts[source] += 1
         exchanges = exchanges+1 if outcome["action"] == "exchange" else 0
         emit(f"g{bag}-t{turn:03}", dict(game=bag, turn=turn, before=before, after=game.state(),
-             source=source, attempts=attempts, **({"choice_format":"explicit"} if retry_choices else {}), command=command, outcome=outcome, menu=options, diagram=game.diagram()))
+             source=source, attempts=attempts, **({"choice_format":"digit" if digit_only else "explicit"} if retry_choices else {}), command=command, outcome=outcome, menu=options, diagram=game.diagram()))
     else:
         end = "all 100 tiles placed"
     result = dict(bag=bag, totals=[game.score], total=game.score, turns=turn, placed=len(game.board),

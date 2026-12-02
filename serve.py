@@ -5,7 +5,7 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
-from cached_runs import ROOT, finished_boards, viewer_runs
+from cached_runs import CONTROLS, ROOT, finished_boards, viewer_runs
 
 lock=threading.Lock()
 state={"syncing":False,"error":None}
@@ -15,6 +15,11 @@ ASSETS.update({"/quackle-study.html":("quackle-study.html","text/html"), "/maple
 
 for asset in ("tiles.js","personal.js","solo-worker.js"):
     ASSETS["/"+asset]=(asset,"text/javascript")
+
+CONTROL_FILES = {
+    "/api/control" if mode == "open" else f"/api/{mode}-control": ROOT/"results"/filename
+    for mode, filename, _ in CONTROLS
+}
 
 class Handler(BaseHTTPRequestHandler):
     def send(self,data,mime,status=200):
@@ -40,14 +45,14 @@ class Handler(BaseHTTPRequestHandler):
         elif path=="/api/runs":
             runs=viewer_runs()
             self.send(json.dumps(dict(runs=runs,**state)).encode(),"application/json")
-        elif path in ("/api/control", "/api/menu-control", "/api/leave-control"):
-            ref=ROOT/"results"/("greedy-reference.json" if path=="/api/control" else "leave-reference.json" if path=="/api/leave-control" else "greedy-menu-reference.json")
+        elif path in CONTROL_FILES:
+            ref = CONTROL_FILES[path]
             if ref.exists(): self.send(ref.read_bytes(),"application/json")
             else: self.send_error(404)
-        elif re.fullmatch(r"/api/conversation/(?:traj_[a-zA-Z0-9]+|jev-separate-decisions-game-[1-5])",path):
+        elif re.fullmatch(r"/api/conversation/(?:traj_[a-zA-Z0-9]+|(?:repeat-)?jev-separate-decisions-game-(?:[1-9]|10))",path):
             file=ROOT/"results"/path.rsplit("/",1)[1]/"conversation.json"
             self.send(file.read_bytes() if file.exists() else b'{"calls":[],"instructions":[],"finished":false}',"application/json")
-        elif re.fullmatch(r"/api/replay/(?:traj_[a-zA-Z0-9]+|jev-separate-decisions-game-[1-5])",path):
+        elif re.fullmatch(r"/api/replay/(?:traj_[a-zA-Z0-9]+|(?:repeat-)?jev-separate-decisions-game-(?:[1-9]|10))",path):
             file=ROOT/"results"/path.rsplit("/",1)[1]/"moves.json"
             if file.exists(): self.send(file.read_bytes(),"application/json")
             else: self.send_error(404)

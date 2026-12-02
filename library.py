@@ -70,9 +70,9 @@ def check_full_bag(turns, summary):
         if summary["end_condition"]=="all 100 tiles placed": assert len(game.board)==100
     return fullbag.match(None,lambda *_:None,words=words)
 
-def check_openplay(turns,summary,bag):
+def check_openplay(turns,summary,bag,seeds=None):
     from openplay import SEEDS as bags,resolve,play_ranked
-    game=Game(bags[bag-1],load_words())
+    game=Game((seeds or bags)[bag-1],load_words())
     for i,r in enumerate(turns,1):
         assert r["game"]==bag and i==r["turn"] and r["before"]==game.state()
         if r["attempts"] and "options" in r["attempts"][0]:
@@ -111,7 +111,7 @@ def check_openplay(turns,summary,bag):
         assert summary["total"]==game.score and summary["placed"]==len(game.board) and summary["turns"]==len(turns)
         assert summary["remaining_bag"]==len(game.bag) and summary["remaining_rack"]=="".join(game.rack)
 
-def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,ended=False):
+def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,ended=False,seeds=None):
     turns=[]
     notes={}
     decisions=[]
@@ -148,7 +148,7 @@ def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,en
         data["usage"]=usage
         if open_bag:
             data["bag"]=open_bag
-            check_openplay(turns,summary,open_bag)
+            check_openplay(turns,summary,open_bag,seeds)
         elif full_bag and (summary or turns):
             control=check_full_bag(turns,summary)
             data["baseline"]=control["totals"]
@@ -169,19 +169,21 @@ def download(c,run,tid,strategy,path,known_rules,full_bag=False,open_bag=None,en
         save(path.with_name("conversation.json"),dict(instructions=[],calls=calls,finished=bool(data.get("ending"))))
     save(path,data)
 
-def sync():
+def sync(prefix=None):
     INDEX.parent.mkdir(parents=True,exist_ok=True)
     with (INDEX.parent/".sync.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
-        return sync_locked()
+        return sync_locked(prefix)
 
-def sync_locked():
+def sync_locked(prefix=None):
     c=connect()
-    items=[]
+    items=[row for row in json.loads(INDEX.read_bytes()) if not row["spec"].startswith(prefix)] if prefix and INDEX.exists() else []
     jobs=[]
-    settings={}
-    specs=[s for s in c.benchmarks.list(search="scrabble",latest_only=False)
-           if s.agent_id==AGENT and s.name.lower().startswith("solo-scrabble")]
+    settings_path=INDEX.with_name("run-settings.json")
+    settings=json.loads(settings_path.read_bytes()) if prefix and settings_path.exists() else {}
+    specs=[s for s in c.benchmarks.list(search=prefix or "scrabble",latest_only=False)
+           if s.agent_id==AGENT and s.name.lower().startswith(prefix or "solo-scrabble")]
+    from openplay import REPEAT_SEEDS
     def fetch(job):
         run,spec,t,base,bag=job
         tid=t.trajectory_id
@@ -189,7 +191,7 @@ def sync_locked():
         data=json.loads(path.read_text()) if path.exists() else {}
         if not data.get("ending") or (bag and data.get("bag")!=bag):
             download(c,run,tid,base["strategy"],path,spec.name in {"solo-scrabble-sequential-8turn-v1","solo-scrabble-legal-strategy-v2","solo-scrabble-legal-strategy-v2-1"},
-                     full_bag=spec.name=="solo-scrabble-full-bag-v1",open_bag=bag,ended=bool(t.termination_reason))
+                     full_bag=spec.name=="solo-scrabble-full-bag-v1",open_bag=bag,ended=bool(t.termination_reason),seeds=REPEAT_SEEDS if "-new-orders" in spec.name else None)
             data=json.loads(path.read_text())
         archive=path.with_name("conversation.json")
         if not (archive.exists() and data.get("ending") and json.loads(archive.read_text()).get("finished")):

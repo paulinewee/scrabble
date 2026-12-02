@@ -12,15 +12,18 @@ from pilot import AGENT, ROOT, connect
 from library import save, check_openplay
 from permissive import BudgetStop, match
 
-def run_id(bag):
-    if bag not in range(1,6):
+def run_id(bag, repeat=False):
+    if bag not in range(1,11 if repeat else 6):
         raise ValueError("Game must be between 1 and 5")
-    return f"jev-separate-decisions-game-{bag}"
+    return ("repeat-" if repeat else "")+f"jev-separate-decisions-game-{bag}"
 
 
-def play(client, folder, bag=1):
-    run = run_id(bag)
+def play(client, folder, bag=1, repeat=False):
+    from openplay import SEEDS,REPEAT_SEEDS
+    seeds = REPEAT_SEEDS if repeat else SEEDS
+    run = run_id(bag,repeat)
     spec = f"solo-scrabble-permissive-full-bag-jev-separate-retry-2-games-{bag}"
+    if repeat: spec="solo-scrabble-permissive-full-bag-new-orders-jev"
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     journal_file = folder/"decisions.json"
@@ -75,12 +78,12 @@ def play(client, folder, bag=1):
             turns.append(event)
             print("TURN",event["turn"],event["command"],event["after"]["total"],flush=True)
 
-    summary=match(bag,choose,emit,retry_choices=True,random_on_limit=True)
-    check_openplay(turns,summary,bag)
+    summary=match(bag,choose,emit,retry_choices=True,random_on_limit=not repeat,seeds=seeds)
+    check_openplay(turns,summary,bag,seeds)
     ending={"no valid model choice":"ERROR","model-token budget":"TRUNCATION"}.get(summary["end_condition"],"ENV_DONE")
     save(folder/"moves.json",dict(run_id=run,bag=bag,turns=turns,summary=summary,ending=ending,sources=summary["move_sources"],usage=[c["usage"] for c in calls]))
     save(folder/"conversation.json",dict(instructions=[],calls=calls,finished=True))
-    save(folder/"record.json",dict(run_id=run,trajectory_id=folder.name,name="Jev · separate decision records",spec=spec,model=MODEL,bag=bag,
+    save(folder/"record.json",dict(run_id="repeat-jev-decisions" if repeat else run,trajectory_id=folder.name,name="Jev · separate decision records",spec=spec,model=MODEL,bag=bag,
          status="completed",recorded=len(turns),ending=ending,points=summary["total"] if ending=="ENV_DONE" else None,
          visible_score=summary["total"],visible_tiles=summary["placed"],placed=summary["placed"],end_condition=summary["end_condition"]))
     return summary
@@ -89,6 +92,8 @@ def play(client, folder, bag=1):
 if __name__=="__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--game", type=int, choices=range(1,6), default=1)
-    bag = parser.parse_args().game
-    print(play(connect(),ROOT/"results"/run_id(bag),bag))
+    parser.add_argument("--game", type=int, choices=range(1,11), default=1)
+    parser.add_argument("--repeat",action="store_true")
+    args=parser.parse_args()
+    bag=args.game
+    print(play(connect(),ROOT/"results"/run_id(bag,args.repeat),bag,args.repeat))
