@@ -44,10 +44,10 @@ class Handler(BaseHTTPRequestHandler):
             ref=ROOT/"results"/"greedy-reference.json"
             if ref.exists(): self.send(ref.read_bytes(),"application/json")
             else: self.send_error(404)
-        elif re.fullmatch(r"/api/conversation/traj_[a-zA-Z0-9]+",path):
+        elif re.fullmatch(r"/api/conversation/(?:traj_[a-zA-Z0-9]+|jev-separate-decisions-game-[1-5])",path):
             file=ROOT/"results"/path.rsplit("/",1)[1]/"conversation.json"
             self.send(file.read_bytes() if file.exists() else b'{"calls":[],"instructions":[],"finished":false}',"application/json")
-        elif re.fullmatch(r"/api/replay/traj_[a-zA-Z0-9]+",path):
+        elif re.fullmatch(r"/api/replay/(?:traj_[a-zA-Z0-9]+|jev-separate-decisions-game-[1-5])",path):
             file=ROOT/"results"/path.rsplit("/",1)[1]/"moves.json"
             if file.exists(): self.send(file.read_bytes(),"application/json")
             else: self.send_error(404)

@@ -140,11 +140,8 @@ function scorecard(peer){
   if(!retries.length)return peer;
   const members=peer.members.map(m=>{
     if(m.ending==='ENV_DONE')return m;
-    for(const retry of retries){
-      const replay=retry.members.find(r=>r.bag===m.bag);
-      if(replay)return {...replay,retry:true,owner:retry};
-    }
-    return m;
+    const attempts=retries.flatMap(owner=>owner.members.filter(r=>r.bag===m.bag).map(r=>({...r,retry:true,owner})));
+    return attempts.find(r=>r.ending==='ENV_DONE'&&Number.isFinite(r.points))||attempts[0]||m;
   });
   const complete=members.length===5&&members.every(m=>m.ending==='ENV_DONE'&&m.points!=null);
   return {...peer,members,points:complete?members.reduce((sum,m)=>sum+m.points,0):null};
@@ -221,6 +218,12 @@ function standings(key){
   notes.push(el('p',key==='ranked'?'Total, average and median use the single game in this experiment.':'Average and median use finished games only. Total appears when all five games have final scores.'));
   if(key==='jev' && scored.length>0 && scored.length<5){
     findings.append(el('li','Jev has finished '+scored.length+' of the five games. “Original attempt stopped” means that game has no score from the corrected runner yet.'));
+  }
+  if(key==='jev' && scored.length===5 && greedy?.games?.length===5){
+    const delta=scored.map(m=>m.points-greedy.games.find(g=>g.bag===m.bag).points);
+    const wins=delta.filter(d=>d>0).length,ties=delta.filter(d=>d===0).length;
+    const margin=delta.reduce((sum,d)=>sum+d,0);
+    findings.append(el('li',`Jev outscored greedy on ${wins} of five matched tile orders and tied on ${ties}. Across the five games, Jev scored ${Math.abs(margin)} points ${margin<0?'fewer than':'more than'} greedy.`));
   }
   if(complete.length&&key!=='jev'){
     const leaders=complete.filter(p=>p.points===complete[0].points);
