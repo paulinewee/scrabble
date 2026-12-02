@@ -8,7 +8,15 @@ const el = (tag, text, cls) => {
   return node;
 };
 const text = (id, value) => { $(id).textContent = value; };
+const strategyLabels = {greedy:'Greedy', longest:'Longest word', combos:'Most words scored', seven:'Seven-letter word first', default:'Default'};
 const experiments = {
+  strategies:{name:'Comparing Strategies',question:'Comparing Strategies',
+    setup:['Running the experiment again changed the rankings. That made me wonder how much the tile order mattered. A model might win because its choices fit those five games particularly well. Its score alone tells me little about why it chose a word. Would the differences shrink if we played more games?',
+      'I started with four computer players whose choices I can explain exactly. Each follows one rule every turn. Then I gave Inkling 2 Mini the same five tile orders three times and changed one sentence in its instructions. That lets me compare what happens when a rule always decides the move with what happens when I ask a model to favor it.'],
+    method:['All seven players start each numbered game with the same shuffled bag. On each turn the referee offers up to seven legal choices and shows the immediate points, letters kept, main word length and number of words scored. The referee usually starts with four high-scoring placements, then tries to add choices that leave different letters on the rack. Near the end it looks for moves that can clear the rack. Greedy uses this same shortlist. Once players choose different moves, their boards and future menus can differ.',
+      'Greedy picks the most points available now. Longest word counts letters in the main word, including letters already on the board. Most words scored counts the main word plus each crossing word. Seven-letter word first takes a main word of exactly seven letters whenever one appears. Otherwise it plays greedy. Each rule breaks ties by immediate points and then by the placement command in alphabetical order.',
+      'Inkling always aims for the highest final score and replies with one digit, even for a single choice. The default version gets no strategy hint. The longest-word version hears “When deciding between otherwise promising moves, favor the longest main word.” The combo version hears “When deciding between otherwise promising moves, favor the move that scores the most separate words.”',
+      'Compare players within a game column to hold the starting tile order fixed. Five games per player can show where a rule helped or hurt. They leave open how often it would help on fresh tile orders.']},
   permissive:{name:'Two open-weight models play multiple-choice Scrabble',question:'Two open-weight models play multiple-choice Scrabble',
     setup:['Inkling 2 Mini and Inkling 2 Small each stopped early in all five games when they had to find their own words. How well could they play if the referee found the words for them?',
       ['I gave both Inkling models the same five tile orders again. ', el('strong','This time, the referee offered up to seven legal moves each turn.'), ' It showed how many points each move would earn and which letters the model would keep. The model could pick a number, name a listed word or rank its favorites.'],
@@ -87,6 +95,7 @@ experiments.repeat={
   method:[experiments.everyone.method[0], 'Opus and Qwen use the shorter reply format from their earlier completed games. Jev chooses through its numbered decision interface. A model that stops early gets a partial replay and no final score.']
 };
 function experimentKey(run){
+  if(run.spec.includes("full-bag-strategies-"))return "strategies";
   if(run.spec.includes('permissive-full-bag-new-orders'))return 'repeat';
   if(run.model==='local/leave'||run.run_id==='local-menu-greedy-quackle')return 'quackle';
   if(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-'))return 'jev';
@@ -104,7 +113,7 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['repeat','quackle','open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
+const multi = key => ['strategies','repeat','quackle','open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='repeat'?10:key==='ranked'?1:5;
 const isRetry = run => run.spec.includes('-full-bag-retry-')||(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-') && run.spec.includes('-retry-'));
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
@@ -116,7 +125,7 @@ function runName(run){
 }
 const statusOf = run => run.members&&['completed','failed','cancelled'].includes(run.status)&&run.points==null?'finished, some games stopped early':run.ending==='TRUNCATION' ? 'stopped at the answer limit' : run.ending && run.ending!=='ENV_DONE' ? run.ending.toLowerCase() : run.status;
 const modelNames={'typesafe/jev-1.14':'Jev 1.14','thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/leave':'Leave value player','local/greedy':'Greedy player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
-const shortModel = run => modelNames[run.model]||(run.model || '').split('/').pop();
+const shortModel = run => experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[run.spec.split('-').pop()] : modelNames[run.model]||(run.model || '').split('/').pop();
 const finalCache=new Map();
 async function readTrace(id){
   const [replay, conversation]=await Promise.all([get('/api/replay/'+id),get('/api/conversation/'+id)]);
@@ -141,6 +150,7 @@ function groupRuns(raw){
 }
 async function readRun(run){
   if(run.local){
+    if(experimentKey(run)==='strategies')return get('/api/'+run.model.split('/')[1]+'-control');
     if(experimentKey(run)==='repeat')return get(run.model==='local/leave'?'/api/repeat-leave-control':'/api/repeat-menu-control');
     if(run.model==='local/leave')return get('/api/leave-control');
     return get(run.run_id==='local-greedy-open'?'/api/control':'/api/menu-control');
@@ -219,6 +229,34 @@ function experimentFindings(key,peers){
   const leader=complete[0],runner=complete[1];
   const greedy=peers.find(p=>p.model==='local/greedy');
   const num=n=>n.toLocaleString('en-US');
+  if(key==='strategies'){
+    const baseline=peers.find(p=>p.model==='local/strategy-greedy');
+    const findings=[];
+    if(baseline){
+      for(const p of peers.filter(p=>p.run_id!==baseline.run_id && Number.isFinite(p.points))){
+        const scores=p.members||p.games;
+        const wins=scores.filter(g=>g.points>baseline.games.find(b=>b.bag===g.bag).points).length;
+        const diff=p.points-baseline.points;
+        findings.push(shortModel(p)+' beat greedy on '+wins+' of five tile orders and scored '+num(Math.abs(diff))+' points '+(diff<0?'below':'above')+' greedy in total.');
+      }
+    }
+    const paired=Array.from({length:5},(_,i)=>i+1).filter(bag=>models.length===3&&models.every(p=>p.members.some(g=>g.bag===bag&&g.ending==='ENV_DONE')));
+    if(paired.length && paired.length<5){
+      const totals=models.map(p=>shortModel(p)+' '+num(p.members.filter(g=>paired.includes(g.bag)).reduce((n,g)=>n+g.points,0)));
+      findings.push('All three Inkling versions finished games '+paired.join(', ')+'. Across those same games their totals were '+totals.join(', ')+'.');
+    }
+    for(const [hint,metric,goal] of [['longest','length','play the longest word'],['combos','word_count','score the most words']]){
+      const count=arm=>{
+        const player=models.find(p=>p.spec.endsWith('-'+arm));
+        const pairs=(player?.members||[]).map(g=>g.tradeoffs?.[metric]).filter(Boolean);
+        if(!pairs.length)return null;
+        return pairs.reduce(([hit,n],[h,k])=>[hit+h,n+k],[0,0]);
+      };
+      const base=count('default'),hinted=count(hint);
+      if(base&&hinted)findings.push('When Inkling had to give up immediate points to '+goal+', it did so on '+base[0]+' of '+base[1]+' such turns by default and '+hinted[0]+' of '+hinted[1]+' with the hint. These counts include moves before an interruption. Each version encountered its own boards.');
+    }
+    return [...findings,scored.length+' of 15 Inkling games have final scores.'];
+  }
   if(key==='quackle' && greedy){
     const leave=peers.find(p=>p.model==='local/leave');
     if(leave)return [
@@ -291,7 +329,7 @@ function standings(key){
   const gameHeaders=key==='ranked'?['Player','Earlier game','This game','Tiles placed','Backup plays']:
     key==='open'?['Rank',...gameColumns]:gameColumns;
   const columns=[...gameHeaders,'Total','Average','Median'];
-  if(['repeat','everyone','quackle'].includes(key)){
+  if(['strategies','repeat','everyone','quackle'].includes(key)){
     columns.push('Std. dev.');
     table.classList.add('with-deviation');
   }
@@ -342,7 +380,7 @@ function standings(key){
     const member=peer.members?.[0];
     if(key==='ranked')tr.append(el('td',member?.placed??member?.visible_tiles??'—'),el('td',member?.backup_plays??'—'));
     tr.append(el('td',peer.points??'—'),el('td',peer.average==null?'—':Number(peer.average.toFixed(1))),el('td',peer.median??'—'));
-    if(['repeat','everyone','quackle'].includes(key))tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
+    if(['strategies','repeat','everyone','quackle'].includes(key))tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
     table.append(tr);
   }
   for(const scores of scoresByColumn.values()){
@@ -374,7 +412,7 @@ let atHome=!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
-const compareExperiments=new Set(['repeat','quackle','everyone','permissive','catalog','open']);
+const compareExperiments=new Set(['strategies','repeat','quackle','everyone','permissive','catalog','open']);
 const viewNames=['overview','results','turns','highlights','compare','details'];
 let currentView='overview';
 function showView(view) {
@@ -735,7 +773,7 @@ function side() {
   groups.replaceChildren();
   const archived=new Set(['originalDeepSeek','ranked','full','menu','free']);
   const present=new Set(runs.map(experimentKey));
-  const keys=new Set(['repeat','everyone','quackle','jev','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
+  const keys=new Set(['strategies','repeat','everyone','quackle','jev','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
   for(const key of keys){
     if(key==='jev'||key==='catalog')continue;
     const members=runs.filter(r=>experimentKey(r)===key);
@@ -910,7 +948,7 @@ function facts(items){
 }
 function limitFacts(run){
   const key=experimentKey(run),opt=run.limits||{},unit=multi(key)?'game':'recorded attempt';
-  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['jev','outputBudget','repeat','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
+  const input=(isRetry(run)&&key==='open')||['ranked','catalog','extended'].includes(key)?200000:key==='open'?300000:['jev','outputBudget','strategies','repeat','everyone','permissive','originalDeepSeek'].includes(key)?100000:null;
   return facts([['Output tokens per reply',opt.max_output_tokens_per_turn],['Output tokens per '+unit,opt.max_output_tokens_per_trajectory],
     ...(input?[['Input tokens allowed by the game',input]]:[]),['Model calls per '+unit,opt.max_turns_per_trajectory],
     ['Time allowed per '+unit,opt.trajectory_timeout_seconds?opt.trajectory_timeout_seconds/60+' minutes':null],['Requested reasoning level',opt.reasoning_effort]]);
@@ -922,11 +960,11 @@ function drawDetails(){
     panel.replaceChildren(el('h2','How the two players decide'),el('p',experiments.quackle.method[0]),el('p','Both players run locally and use zero model tokens. Each has its own copy of the same shuffled bag.'),archive);return;
   }
   const models=new Map();
-  for(const r of records){if(!models.has(r.model))models.set(r.model,[]);models.get(r.model).push(r);}
+  for(const r of records){const id=key==='strategies'?r.spec:r.model;if(!models.has(id))models.set(id,[]);models.get(id).push(r);}
   const counted=records.filter(r=>Number.isFinite(r.usage?.input)&&Number.isFinite(r.usage?.output));
   const usage=measurements(counted);
   panel.replaceChildren(el('h2','Experiment totals'),
-    el('p',models.size+' '+(models.size===1?'model':'models')+' took part. These totals include completed games and interrupted attempts.'+
+    el('p',(key==='strategies'?'One model played under three instructions. Four fixed rules ran locally.':models.size+' '+(models.size===1?'model':'models')+' took part.')+' These totals include completed games and interrupted attempts.'+
       (records.some(isRetry)?' They include both original attempts and retries.':'')),
     facts([['Input tokens recorded',usage.input],['Output tokens recorded',usage.output],
       ['Total tokens recorded',counted.length?usage.input+usage.output:null],['Replies with reported usage',usage.replies]]),
@@ -966,14 +1004,14 @@ function openInspector(key,peer,game){
   const dlg=$('run-inspector'),body=$('inspector-body');
   text('inspector-title',shortModel(peer)+(game?' · Game '+game.bag:''));
   body.replaceChildren();
-  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model);
+  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model && (key!=='strategies'||r.spec===peer.spec));
   const addReplay=(owner,bag,label)=>{
     const button=el('button',label,'text-link');
     button.onclick=()=>{dlg.close();showView('results');select(runs.find(r=>r.run_id===owner.run_id)||owner,bag);$('active').scrollIntoView({block:'start'});};
     body.append(button);
   };
   if(peer.local){
-    body.append(el('p',peer.model==='local/leave'?'This player keeps the letters with the highest Quackle leave value. It breaks ties by immediate points, then by placement command in alphabetical order. It uses zero model tokens.':peer.run_id!=='local-greedy-open'?'This computer player picks the highest-scoring move on the same referee menu the models receive. It uses zero model tokens.':'This computer player searches the word list and chooses the highest-scoring legal move. It uses zero model tokens.'));
+    body.append(el('p',key==='strategies'?experiments.strategies.method[1]:peer.model==='local/leave'?'This player keeps the letters with the highest Quackle leave value. It breaks ties by immediate points, then by placement command in alphabetical order. It uses zero model tokens.':peer.run_id!=='local-greedy-open'?'This computer player picks the highest-scoring move on the same referee menu the models receive. It uses zero model tokens.':'This computer player searches the word list and chooses the highest-scoring legal move. It uses zero model tokens.'));
     for(const g of game?[game]:peer.games)addReplay(peer,g.bag,'Watch game '+g.bag+' · '+g.points+' points');
   }else{
     const u=measurements(rows);
@@ -1126,7 +1164,7 @@ function draw(previous=null) {
   text('location',row.outcome.action==='place'?parts[0]+' '+parts[1].toLowerCase()+' · '+words.join(', '):row.outcome.action);
   showOtherMoves(row);
   text('game-total',row.after.total+' points so far');text('source',multi(key)&&row.source.startsWith('model word')?(row.source.includes('referee')?'The model chose the word. The referee selected its position.':'The model chose the word and position.'):row.source.startsWith('referee')?'The game skipped this turn after it could not accept the player’s answers.':row.source==='assisted correction'?'The model chose this move after the game asked it to try again.':'');
-  if(['repeat','quackle','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
+  if(['strategies','repeat','quackle','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)){
     const sources={'random: reply output limit':'The reply reached its output limit. The referee drew this move at random.',
       'random: game output limit':'The game had no output tokens left. The referee drew this move at random.',
       'leave value menu choice':'The player chose the highest leave value on the menu.',
@@ -1149,6 +1187,7 @@ function draw(previous=null) {
   $('options').replaceChildren(...options.map((o,i)=>{
     const selected=o.command===row.command;const line=el('div',undefined,'opt'+(selected?' selected':''));
     line.append(el('span',(selected?'✓ ':'')+(i+1)+'. '+o.command),el('span',o.points==null?'':'+'+o.points));
+    if(o.word_count!==undefined)line.firstChild.append(el('small',o.length+' main letters · '+o.word_count+' words scored'));
     if(o.leave!==undefined)line.firstChild.append(el('small','Keep '+(o.leave||'none')));return line;
   }));
   const replies=el('details');
@@ -1247,7 +1286,7 @@ async function drawGallery(){
   galleryVersion=version;
   galleryBoards=boards;
   const player=$('board-player'),previous=player.value;
-  const models=new Map(boards.map(entry=>[entry.model,shortModel(entry)]));
+  const models=new Map(boards.map(entry=>[entry.model,modelNames[entry.model]||shortModel(entry)]));
   player.replaceChildren(new Option('All players',''));
   for(const [model,name] of [...models].sort((a,b)=>a[1].localeCompare(b[1])))player.add(new Option(name,model));
   if(models.has(previous))player.value=previous;

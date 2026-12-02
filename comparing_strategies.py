@@ -1,0 +1,47 @@
+"""Compare fixed move priorities and one-sentence prompt changes on five matched games."""
+import sys
+from repeat_tournament import BAGS, LINKS, connect, ensure_ready, submit
+from permissive import RETRY_LIMITS, STRATEGY_HINTS, match
+from library import ROOT, save
+
+PREFIX = "solo-scrabble-permissive-full-bag-strategies-"
+MODEL = "thinkingmachines/Inkling-2-Mini"
+
+
+def local(policy):
+    turns = []
+    def record(_, row):
+        if "outcome" in row:
+            turns.append(row)
+    bags = {bag: {"summary": match(bag, None, record, fixed_policy=policy)} for bag in BAGS}
+    totals = [entry["summary"]["total"] for entry in bags.values()]
+    save(ROOT/"results"/f"strategy-{policy}.json", dict(turns=turns, byBag=bags, summary=dict(total=sum(totals), totals=totals)))
+    print(policy, totals, flush=True)
+
+
+def launch():
+    client = connect()
+    model = next(m for m in client.evals.list_models().items if m.base_model_slug == MODEL)
+    inputs, outputs, reply = RETRY_LIMITS
+    if 15*(model.pricing.input*inputs + model.pricing.output*outputs)/1e6 > 0.79:
+        raise ValueError("Current price exceeds the model-token ceiling.")
+    for strategy in STRATEGY_HINTS:
+        bid = ensure_ready(client, BAGS, PREFIX+strategy, "Five matched games with a digit-only reply. " + STRATEGY_HINTS[strategy],
+                           command=f"python /app/openplay.py --permissive --digit-only --strategy={strategy}")
+        existing = list(client.evals.runs.list(bid))
+        run = next((r for r in existing if r.base_model_slug == MODEL), None)
+        if run is None:
+            run = submit(client, bench_id=bid, base_model_slug=MODEL, display_name=f"Comparing Strategies · Inkling Mini · {strategy}",
+                         idempotency_key=bid+"-inkling-mini", options=dict(val_num_tasks=5, val_trajectories_per_task=1,
+                         val_max_concurrent_trajectories=5, reasoning_effort="low", max_output_tokens_per_turn=reply,
+                         max_output_tokens_per_trajectory=outputs, max_turns_per_trajectory=500, trajectory_timeout_seconds=5400))
+        print("RUN", strategy, LINKS.evaluation(run.eval_run_id), flush=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--launch"]:
+        launch()
+    elif sys.argv[1:] == ["--local"]:
+        from concurrent.futures import ProcessPoolExecutor
+        with ProcessPoolExecutor(max_workers=4) as pool:
+            list(pool.map(local, ("greedy", "longest", "combos", "seven")))

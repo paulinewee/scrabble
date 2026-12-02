@@ -26,6 +26,14 @@ class Strategy(unittest.TestCase):
             self.assertEqual(o["leave"],leave(a,actual))
         self.assertEqual(greedy(options)["points"],max(x["points"] for x in options))
 
+    def test_strategy_priorities_and_ties(self):
+        from permissive import fixed_pick
+        menu = [dict(command=c, points=p, length=l, word_count=n) for c,p,l,n in
+                [("A",20,5,1), ("B",19,7,1), ("C",15,8,1), ("D",15,4,3), ("E",15,2,3)]]
+        for policy, expected in [("greedy","A"), ("seven","B"), ("longest","C"), ("combos","D")]:
+            self.assertEqual(fixed_pick(list(reversed(menu)), policy)["command"], expected)
+        self.assertEqual(fixed_pick([menu[0],menu[2]], "seven")["command"], "A")
+
     def test_explicit_pick(self):
         ids={"1","2","3"}
         for raw in ("2","pick 2","PICK 2.\nExplanation","Explanation.\nPICK 2"):

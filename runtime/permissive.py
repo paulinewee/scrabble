@@ -62,7 +62,35 @@ def random_option(bag, turn, options):
     return random.Random(f"menu-fallback:{bag}:{turn}").choice(options)
 
 
-def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False, leave_values=None, seeds=SEEDS, digit_only=False):
+STRATEGY_HINTS = {
+    "default": "",
+    "longest": " When deciding between otherwise promising moves, favor the longest main word.",
+    "combos": " When deciding between otherwise promising moves, favor the move that scores the most separate words.",
+}
+
+
+def describe_options(game, options):
+    for option in options:
+        cmd = option["command"]
+        words = [] if cmd.startswith(("PASS", "EXCHANGE")) else game.plan(cmd).words
+        option.update(length=len(words[0]["word"]) if words else 0, word_count=len(words))
+
+
+def fixed_pick(options, policy):
+    def priority(option):
+        if policy == "longest":
+            return option["length"]
+        if policy == "combos":
+            return option["word_count"]
+        if policy == "seven":
+            return int(option["length"] == 7)
+        if policy == "greedy":
+            return 0
+        raise ValueError(policy)
+    return min(options, key=lambda o: (-priority(o), -o["points"], o["command"]))
+
+
+def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_reference=False, leave_values=None, seeds=SEEDS, digit_only=False, strategy=None, fixed_policy=None):
     game = Game(seeds[bag-1], load_words())
     standard, full = Coach(game.words, 7), Coach(game.words, 15)
     counts = Counter()
@@ -78,7 +106,10 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
             end = "no legal placement or exchange" if exchanges < 6 else "six consecutive exchanges"
             break
         before = game.state()
+        if strategy or fixed_policy:
+            describe_options(game, options)
         listing = "\n".join(f"{i}. {o['command']} | +{o['points']} | keep {o['leave'] or 'none'}"
+                            + (f" | main letters {o['length']} | words scored {o['word_count']}" if strategy or fixed_policy else "")
                             for i, o in enumerate(options, 1))
         prompt = (f"Turn {turn+1}. Rack {before['rack']}. Bag count {len(game.bag)}. "
                   f"Score {game.score}.\n{game.diagram()}\n{listing}")
@@ -88,6 +119,8 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
                      "Your entire response must be one digit. No words, punctuation, markdown, or explanation.")
             prompt += (f"\nAllowed answers: {', '.join(str(i) for i in range(1,len(options)+1))}. "
                        "Send just the digit for your move, like 1. End your reply immediately after the digit.")
+        if strategy:
+            rules += STRATEGY_HINTS[strategy]
         attempts = []
         selected = None
         source = "model menu choice"
@@ -97,6 +130,9 @@ def match(bag, choose, emit, retry_choices=False, random_on_limit=False, greedy_
             for option in options:
                 option["leave_value"] = leave_values["".join(sorted(option["leave"]))]
             selected = min(options, key=lambda o: (-o["leave_value"], -o["points"], o["command"]))
+        elif fixed_policy:
+            source = f"fixed {fixed_policy} choice"
+            selected = fixed_pick(options, fixed_policy)
         elif greedy_reference:
             source = "greedy menu choice"
             selected = greedy(options)

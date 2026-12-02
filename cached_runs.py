@@ -5,13 +5,22 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
+STRATEGIES = ("greedy", "longest", "combos", "seven")
 CONTROLS = (
+    *((f"strategy-{s}", f"strategy-{s}.json", "solo-scrabble-permissive-full-bag-strategies-"+s)
+      for s in STRATEGIES),
     ("repeat-menu","repeat-menu-reference.json","solo-scrabble-permissive-full-bag-new-orders"),
     ("repeat-leave","repeat-leave-reference.json","solo-scrabble-permissive-full-bag-new-orders"),
     ("open", "greedy-reference.json", "solo-scrabble-open-full-bag-v1"),
     ("leave", "leave-reference.json", "solo-scrabble-permissive-full-bag-v2"),
     ("menu", "greedy-menu-reference.json", "solo-scrabble-permissive-full-bag-v2"),
 )
+
+def control_model(mode):
+    if mode.startswith("strategy-"):
+        return "local/" + mode
+    return "local/leave" if mode.endswith("leave") else "local/greedy"
+
 
 def read_index():
     path = ROOT/"results"/"library.json"
@@ -40,7 +49,7 @@ def finished_boards():
         control=ROOT/"results"/filename
         if not control.exists():continue
         for position in final_positions(control, control.stat().st_mtime_ns):
-            entries.append(dict(run="local-greedy-"+mode, model="local/leave" if mode.endswith("leave") else "local/greedy", spec=spec, **position))
+            entries.append(dict(run="local-greedy-"+mode, model=control_model(mode), spec=spec, **position))
     return entries
 
 @lru_cache(maxsize=512)
@@ -57,6 +66,21 @@ def recorded_usage(folder, moves_version, conversation_version):
     return dict(input=total(0), output=total(1), replies=len(calls),
                 finish=calls[-1].get("finish") if calls else None, link=replay.get("link"))
 
+@lru_cache(maxsize=64)
+def tradeoffs(path, modified):
+    counts = {key: [0, 0] for key in ("length", "word_count")}
+    for row in json.loads(path.read_bytes())["turns"]:
+        menu = row["menu"]
+        choice = next(o for o in menu if o["command"] == row["command"])
+        points = max(o["points"] for o in menu)
+        for key, count in counts.items():
+            best = max(o[key] for o in menu)
+            if all(o[key] < best for o in menu if o["points"] == points):
+                count[1] += 1
+                count[0] += int(choice[key] == best)
+    return counts
+
+
 def viewer_runs():
     runs=read_index()
     settings_file=ROOT/"results"/"run-settings.json"
@@ -67,6 +91,8 @@ def viewer_runs():
             folder = ROOT/"results"/run["trajectory_id"]
             moves, conversation = folder/"moves.json", folder/"conversation.json"
             if moves.exists() and conversation.exists():
+                if "full-bag-strategies-" in run["spec"]:
+                    run["tradeoffs"] = tradeoffs(moves, moves.stat().st_mtime_ns)
                 run["usage"] = recorded_usage(folder, moves.stat().st_mtime_ns, conversation.stat().st_mtime_ns)
     for mode, filename, spec in CONTROLS:
         ref=ROOT/"results"/filename
@@ -74,6 +100,6 @@ def viewer_runs():
         control=json.loads(ref.read_text())
         games=[dict(bag=int(k),points=v["summary"]["total"],ending="ENV_DONE",recorded=True) for k,v in control["byBag"].items()]
         runs.append(dict(run_id="local-greedy-"+mode,trajectory_id=None,name="Leave value player" if mode.endswith("leave") else "Greedy reference",spec=spec,
-                         model="local/leave" if mode.endswith("leave") else "local/greedy",created=None,status="local reference",ending="ENV_DONE",recorded=len(control["turns"]),
+                         model=control_model(mode),created=None,status="local reference",ending="ENV_DONE",recorded=len(control["turns"]),
                          points=control["summary"]["total"],local=True,games=games))
     return runs

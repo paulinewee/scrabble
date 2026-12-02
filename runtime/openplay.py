@@ -209,7 +209,8 @@ def main():
     reason="ERROR"
     try:
         bag=int(os.environ["BAG_NUMBER"])
-        result=assisted.match(bag,choose,emit,retry_choices=retry_choices,random_on_limit=random_on_limit,digit_only=digit_only,seeds=REPEAT_SEEDS if "--new-orders" in sys.argv else SEEDS) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
+        strategy=next((a.split("=",1)[1] for a in sys.argv if a.startswith("--strategy=")), None)
+        result=assisted.match(bag,choose,emit,retry_choices=retry_choices,random_on_limit=random_on_limit,digit_only=digit_only,strategy=strategy,seeds=REPEAT_SEEDS if "--new-orders" in sys.argv else SEEDS) if permissive else match(bag,choose,emit,ranked=ranked,retry=retry)
         if result["end_condition"] in {"model-token budget","reply cut off before a complete move"}:
             reason="TRUNCATION"
         elif result["end_condition"]=="no valid model choice":
