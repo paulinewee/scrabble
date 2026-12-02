@@ -158,6 +158,13 @@ function rankedScorecard(peer){
 function belongsToComparison(run,key){
   return experimentKey(run)===key || (key==='everyone' && experimentKey(run)==='jev') || (key==='permissive' && experimentKey(run)==='everyone' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash');
 }
+function comparisonPlayers(key){
+  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)&&!(key==='everyone'&&(r.local||r.model==='deepseek-ai/DeepSeek-V4.1-Flash'))).map(scorecard).map(rankedScorecard);
+  const greedy=['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.run_id===(key==='everyone'?'local-greedy-menu':'local-greedy-open')):null;
+  if(greedy)peers.push(rankedScorecard(greedy));
+  peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
+  return {peers,greedy};
+}
 function standings(key){
   const container=$('standings');container.hidden=!multi(key);
   if(container.hidden)return;
@@ -169,10 +176,7 @@ function standings(key){
   const columns=[...gameHeaders,'Total','Average','Median'];
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
-  let peers=runs.filter(r=>belongsToComparison(r,key)&&!isRetry(r)&&!(key==='everyone'&&(r.local||r.model==='deepseek-ai/DeepSeek-V4.1-Flash'))).map(scorecard).map(rankedScorecard);
-  const greedy=['jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key)?runs.find(r=>r.run_id===(key==='everyone'?'local-greedy-menu':'local-greedy-open')):null;
-  if(greedy)peers.push(rankedScorecard(greedy));
-  peers.sort((a,b)=>(b.average??-Infinity)-(a.average??-Infinity)||shortModel(a).localeCompare(shortModel(b)));
+  const {peers,greedy}=comparisonPlayers(key);
   head.children[columns.indexOf('Average')].setAttribute('aria-sort','descending');
   let rank=0;
   for(const [index,peer] of peers.entries()){
@@ -280,9 +284,11 @@ let atHome=!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
-const viewNames=['overview','results','details'];
+const viewNames=['overview','results','compare','details'];
 let currentView='overview';
 function showView(view) {
+  const available=active && experimentKey(active)==='everyone';
+  $('compare-tab').hidden=!available;
   currentView=viewNames.includes(view)?view:'overview';
   for (const name of viewNames) {
     const selected=name===currentView;
@@ -292,6 +298,7 @@ function showView(view) {
   }
   if(currentView!=='results' && timer) $('play').click();
   if(currentView==='details' && active)drawDetails();
+  if(currentView==='compare' && available)loadCompare();
 }
 for (const name of viewNames) {
   $(name+'-tab').onclick=()=>{showView(name);remember();};
@@ -299,17 +306,88 @@ for (const name of viewNames) {
 $('view-tabs').onkeydown=e=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   e.preventDefault();e.stopPropagation();
-  const idx=viewNames.indexOf(currentView);
-  const next=e.key==='Home'?'overview':e.key==='End'?'details':viewNames[(idx+(e.key==='ArrowRight'?1:2))%3];
+  const visible=viewNames.filter(name=>!$(name+'-tab').hidden);
+  const idx=visible.indexOf(currentView);
+  const next=e.key==='Home'?'overview':e.key==='End'?'details':visible[(idx+(e.key==='ArrowRight'?1:visible.length-1))%visible.length];
   $(next+'-tab').focus();$(next+'-tab').click();
 };
+let compareTurn=1,compareVersion=0,compareKey='',compareCards=[];
+function setCompareLocation(params){
+  $('compare-game').value=String(Math.max(1,Math.min(5,Number(params.get('game'))||1)));
+  compareTurn=Math.max(1,Number(params.get('turn'))||1);
+}
+if(linkedView(hash)==='compare')setCompareLocation(hash);
+$('compare-game').onchange=()=>{compareTurn=1;loadCompare();remember();};
+$('compare-turn').oninput=e=>{compareTurn=Number(e.target.value);paintCompare();remember();};
+function paintCompare(){
+  text('compare-position',compareTurn+' of '+$('compare-turn').max);
+  $('compare-turn').value=compareTurn;
+  for(const card of compareCards){
+    const row=card.turns[Math.min(compareTurn,card.turns.length)-1];
+    if(!row||card.row===row)continue;
+    card.row=row;
+    const board=row.after.board;
+    for(const [coord,tile] of card.tiles){
+      if(!(coord in board)){tile.remove();card.tiles.delete(coord);}
+    }
+    for(const [coord,letter] of Object.entries(board)){
+      if(card.tiles.has(coord))continue;
+      const r=coord.charCodeAt(0)-65,c=Number(coord.slice(1));
+      const tile=tileFace(letter,r*15+c);
+      tile.style.gridRow=String(r+1);tile.style.gridColumn=String(c);
+      card.preview.append(tile);card.tiles.set(coord,tile);
+    }
+    card.score.textContent=row.after.total+' points';
+    card.status.textContent=row.turn===card.turns.length?'Finished on turn '+row.turn:'';
+  }
+}
+async function loadCompare(){
+  const game=Number($('compare-game').value);
+  const {peers}=comparisonPlayers('everyone');
+  const entries=peers.map(peer=>({peer,member:peer.members?.find(m=>m.bag===game)}));
+  const key=game+':'+entries.map(e=>e.member?.trajectory_id||e.peer.run_id).join(',');
+  if(key===compareKey){if(compareCards.length)paintCompare();return;}
+  compareKey=key;
+  const version=++compareVersion;
+  compareCards=[];
+  $('compare-boards').replaceChildren();
+  $('compare-turn').disabled=true;
+  text('compare-status','Loading boards…');
+  try{
+    const cards=await Promise.all(entries.map(async({peer,member})=>{
+      const trace=peer.local?await readRun(peer):member?await get('/api/replay/'+encodeURIComponent(member.trajectory_id)):{turns:[]};
+      const turns=trace.turns.filter(t=>t.game===game);
+      const node=el('div',undefined,'board-card'),preview=el('div',undefined,'board-preview');
+      preview.setAttribute('aria-hidden','true');
+      const caption=el('div',undefined,'board-caption'),score=el('strong','','board-score');
+      caption.append(score,el('span',shortModel(peer)));
+      const status=el('small',turns.length?'':'No recorded turns');
+      node.append(preview,caption,status);
+      return {node,turns,preview,score,status,tiles:new Map()};
+    }));
+    if(version!==compareVersion)return;
+    compareCards=cards;
+    const max=Math.max(1,...cards.map(c=>c.turns.length));
+    $('compare-turn').max=max;
+    compareTurn=Math.min(compareTurn,max);
+    $('compare-turn').disabled=max===1;
+    $('compare-boards').replaceChildren(...cards.map(c=>c.node));
+    text('compare-status','');
+    paintCompare();
+  }catch(error){
+    if(version===compareVersion){compareKey='';text('compare-status','Could not load the boards. Select the game again to retry.');}
+  }
+}
 showView(linkedView(hash));
 function remember() {
   if (!active) return;
   const row=(data.turns||[])[position];
   const params=new URLSearchParams({run:active.run_id,view:currentView});
   if (active.trajectory_id) params.set('trace',active.trajectory_id);
-  if (row) {params.set('game',row.game);params.set('turn',row.turn);}
+  if(currentView==='compare'){
+    params.set('game',$('compare-game').value);
+    params.set('turn',compareTurn);
+  }else if (row) {params.set('game',row.game);params.set('turn',row.turn);}
   history.replaceState(null,'','#'+params);
 }
 function side() {
@@ -620,6 +698,8 @@ function draw(previous=null) {
   const final=data.summary?.totals, group=new Map();
   for (const t of rows) group.set(t.game,t.after.total);
   const key=experimentKey(active), full=key==='full'||multi(key), exp=experiment(active);
+  $('compare-tab').hidden=key!=='everyone';
+  if(currentView==='compare')showView(key==='everyone'?'compare':'overview');
   standings(key);
   if(currentView==='details')drawDetails();
   const n=final?.length||((['open','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
@@ -886,6 +966,7 @@ window.addEventListener('hashchange',()=>{
   const dest=new URLSearchParams(location.hash.slice(1));
   if(!dest.has('run')&&!dest.has('experiment')){showHome();return;}
   const run=runs.find(r=>r.run_id===dest.get('run'))||runs.find(r=>experimentKey(r)===dest.get('experiment')&&!r.local&&r.recorded>0);
+  if(run && linkedView(dest)==='compare')setCompareLocation(dest);
   if(run){showView(linkedView(dest));select(run,dest.get('game'),dest.get('turn'));}
 });
 $('sync').hidden=staticSite;

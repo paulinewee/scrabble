@@ -247,3 +247,9 @@ main,.replay-detail{min-width:0}
 #solo-exchange input{width:6em}.solo-position-controls{margin-top:5px}
 #solo-message{color:var(--green)}#solo-message.error{color:#943822}
 @media(max-width:830px){.solo-layout{grid-template-columns:1fr}.solo-panel{max-width:610px}}
+
+.compare-controls{display:flex;align-items:center;gap:1rem;margin:1rem 0;flex-wrap:wrap}
+.compare-controls label,.compare-controls select{font-weight:600}
+.compare-controls input{width:min(26rem,100%);accent-color:var(--green)}
+#compare-boards .board-caption{margin-top:.35rem}
+#compare-boards small{color:var(--muted)}

@@ -56,9 +56,14 @@
 <div id="view-tabs" role="tablist" aria-label="Experiment view">
 <button id="overview-tab" role="tab" aria-controls="overview" aria-selected="true">Overview</button>
 <button id="results-tab" role="tab" aria-controls="results" aria-selected="false" tabindex="-1">Results</button>
+<button id="compare-tab" role="tab" aria-controls="compare" aria-selected="false" tabindex="-1" hidden>Compare</button>
 <button id="details-tab" role="tab" aria-controls="details" aria-selected="false" tabindex="-1">Details</button>
 </div>
 <section class="intro" id="overview" role="tabpanel" aria-labelledby="overview-tab" tabindex="0"><div id="description"></div><section id="method"><h2>How this experiment works</h2><div id="method-body"></div></section></section>
+<section id="compare" role="tabpanel" aria-labelledby="compare-tab" hidden>
+<div class="compare-controls"><select id="compare-game" aria-label="Game to compare"><option value="1">Game 1</option><option value="2">Game 2</option><option value="3">Game 3</option><option value="4">Game 4</option><option value="5">Game 5</option></select>
+<label for="compare-turn">Turn <output id="compare-position" for="compare-turn">1</output></label><input id="compare-turn" type="range" min="1" max="1" value="1"></div>
+<p id="compare-status" role="status"></p><div class="board-grid" id="compare-boards"></div></section>
 <section id="details" role="tabpanel" aria-labelledby="details-tab" tabindex="0" hidden></section>
 <section id="results" role="tabpanel" aria-labelledby="results-tab" hidden>
 <div id="standings" hidden></div><p id="metadata"></p><p id="result-note" hidden></p><div class="replay-layout"><aside class="game-sidebar"><div class="games-heading"><h2>Games</h2><span id="comparison"></span></div><div id="games" role="group" aria-label="Games"></div></aside><div class="replay-detail">
