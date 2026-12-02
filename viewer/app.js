@@ -232,7 +232,7 @@ function experimentFindings(key,peers){
     const findings=[scored.length+' of 100 model games have final scores. Greedy scored '+num(greedy.points)+' on the ten new tile orders.'];
     if(leader)findings.push(shortModel(leader)+' leads the models with ten final scores at '+num(leader.points)+' points. '+complete.filter(p=>p.points>greedy.points).length+' of the '+complete.length+' models with a ten-game total beat greedy.');
     if(games.length===100 && games.every(g=>g.ending) && first.length && leader)findings.push(shortModel(first[0])+' led the first experiment. '+shortModel(leader)+' had the highest complete ten-game total on the new tile orders.');
-    if(games.some(g=>g.retry))findings.push('* GLM played these tile orders a second time. Its original replies often included explanations. On the retry, every turn explicitly required a single digit. Select GLM to inspect its attempts.');
+    if(games.some(g=>g.retry))findings.push('* The player replayed this game on the same tile order. GLM’s original replies included extra text. Kimi and Inkling Mini reached their text allowances. Each retry asked for a single digit per turn. Select a starred score to inspect both attempts.');
     const limited=games.filter(g=>g.ending==='TRUNCATION');
     if(limited.length)findings.push(limited.map(g=>shortModel(g)+' game '+g.bag).join(', ')+(limited.length===1?' reached its':' reached their')+' text allowance before the game finished. The table excludes those partial scores from averages and totals.');
     const invalid=games.filter(g=>g.end_condition==='no valid model choice');
