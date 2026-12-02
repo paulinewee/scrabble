@@ -59,10 +59,10 @@ const experiments = {
 };
 experiments.extended={...experiments.catalog,name:'Independent play · larger limits',question:'Can larger limits help the models finish?',method:[...experiments.catalog.method.slice(0,2),'Each model may use up to 65,536 output tokens per reply and 512,000 per game.']};
 experiments.everyone={name:'Everyone plays multiple-choice Scrabble',question:'Everyone plays multiple-choice Scrabble',
-  setup:['I give all ten models the same five games of solo Scrabble. Each game starts with 100 tiles in a fixed order. Every player sees the same first seven tiles. Players who use different letters build different boards and draw replacements at different times.',
+  setup:['I give all eleven models the same five games of solo Scrabble. Each game starts with 100 tiles in a fixed order. Every player sees the same first seven tiles. Players who use different letters build different boards and draw replacements at different times.',
     'Each turn, the referee lists up to seven legal moves with their scores and the letters each would leave. The model must pick a number, even when the list has just one move. Its goal is to finish with as many points as possible.'],
   method:['The referee applies the chosen move and refills the rack from the hidden bag. It asks again after an invalid answer. If the model gives three invalid answers, runs out of text allowance or gets cut off, the game stops without a final score.',
-    'DeepSeek’s five games also appear in the three-model comparison. They use these same rules and count once in this table.']};
+    'Jev selects its move through a numbered choice interface. Its five games also appear in the Jev vs greedy comparison. DeepSeek’s five games also appear in the three-model comparison. They use these same rules and count once in this table.']};
 experiments.originalDeepSeek={...experiments.permissive,name:'DeepSeek’s first assisted games',question:'DeepSeek’s first assisted games',
   setup:['These are the five original DeepSeek attempts. Each replay records whether the model or the referee selected the move.']};
 experiments.outputBudget={name:'Multiple-choice Scrabble with a visible token budget',question:'How do models play when they can see their remaining output tokens?',
@@ -156,7 +156,7 @@ function rankedScorecard(peer){
   };
 }
 function belongsToComparison(run,key){
-  return experimentKey(run)===key || (key==='permissive' && experimentKey(run)==='everyone' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash');
+  return experimentKey(run)===key || (key==='everyone' && experimentKey(run)==='jev') || (key==='permissive' && experimentKey(run)==='everyone' && run.model==='deepseek-ai/DeepSeek-V4.1-Flash');
 }
 function standings(key){
   const container=$('standings');container.hidden=!multi(key);
@@ -194,8 +194,9 @@ function standings(key){
       const m=(peer.members||peer.games||[]).find(m=>m.bag===i),td=el('td');
       const caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
       const originalInterrupted=key==='jev'&&!m?.retry&&caption==='Stopped early';
-      const b=el('button',(originalInterrupted?'Original attempt stopped':String(caption))+(m?.retry?'*':''));b.disabled=!m;
-      b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption+(m?.retry?', retry':''));
+      const markRetry=m?.retry && experimentKey(peer)!=='jev';
+      const b=el('button',(originalInterrupted?'Original attempt stopped':String(caption))+(markRetry?'*':''));b.disabled=!m;
+      b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption+(markRetry?', retry':''));
       b.onclick=()=>openInspector(key,m?.owner||peer,m);td.append(b);tr.append(td);
     }
     const member=peer.members?.[0];
@@ -264,8 +265,8 @@ function standings(key){
   const summary=el('section',undefined,'findings');
   summary.append(el('h2','Findings'),findings,...notes,el('p','Select a player or score for technical details and the replay.'));
   container.replaceChildren(scroll);
-  if(peers.some(peer=>peer.members?.some(game=>game.retry))){
-    container.append(el('p',key==='jev'?'* Jev replayed the marked game on its original tile order. The attempt details identify which recording method it used.':key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
+  if(peers.some(peer=>experimentKey(peer)!=='jev' && peer.members?.some(game=>game.retry))){
+    container.append(el('p',key==='open'?'* This game was retried with the same tile order and a larger reply allowance.':'* A replay of an interrupted game. The referee accepted a clear numbered choice within a longer reply and requested shorter answers. Select the player to open either attempt.','legend'));
   }
   container.append(summary);
 }
