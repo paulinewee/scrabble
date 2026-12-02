@@ -354,7 +354,11 @@ function paintCompare(){
   $('compare-turn').value=compareTurn;
   for(const card of compareCards){
     const row=card.turns[Math.min(compareTurn,card.turns.length)-1];
-    if(!row||card.row===row)continue;
+    if(!row)continue;
+    const gain=row.after.total-row.before.total;
+    const change=row.turn===compareTurn?' ('+(gain>=0?'+':'')+gain+')':'';
+    card.score.textContent=row.after.total+' points'+change;
+    if(card.row===row)continue;
     card.row=row;
     const board=row.after.board;
     for(const [coord,tile] of card.tiles){
@@ -367,7 +371,6 @@ function paintCompare(){
       tile.style.gridRow=String(r+1);tile.style.gridColumn=String(c);
       card.preview.append(tile);card.tiles.set(coord,tile);
     }
-    card.score.textContent=row.after.total+' points';
     card.status.textContent=row.turn===card.turns.length?card.endLabel+' '+row.turn:'';
   }
   const grid=$('compare-boards');
