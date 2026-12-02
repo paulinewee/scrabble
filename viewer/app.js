@@ -446,6 +446,7 @@ function side() {
   const present=new Set(runs.map(experimentKey));
   const keys=new Set(['jev','everyone','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
   for(const key of keys){
+    if(key==='jev')continue;
     const members=runs.filter(r=>experimentKey(r)===key);
     const btn=el('button',experiment(members[0]).name);
     btn.setAttribute('aria-pressed',String(active&&experimentKey(active)===key));
