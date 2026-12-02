@@ -8,6 +8,7 @@
 
 #standings table{margin-top:6px}
 #standings tr > *{padding-block:5px}
+.score-standings.with-deviation tr > :nth-last-child(4),
 .score-standings tr > :nth-last-child(-n+3){background:#edf3eb}
 .score-standings tr > td:nth-last-child(-n+3){font-weight:400}
 #standings .player-column,#standings tr > td:first-child + th{text-align:left}

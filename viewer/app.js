@@ -151,8 +151,9 @@ function rankedScorecard(peer){
   const scores=(peer.members||peer.games||[]).filter(m=>m.ending==='ENV_DONE' && Number.isFinite(m.points))
     .map(m=>m.points).sort((a,b)=>a-b);
   const count=scores.length;
-  return {...peer,
-    average:count?scores.reduce((sum,score)=>sum+score,0)/count:null,
+  const average=count?scores.reduce((sum,score)=>sum+score,0)/count:null;
+  return {...peer,average,
+    standardDeviation:count>1?Math.sqrt(scores.reduce((sum,score)=>sum+(score-average)**2,0)/count):null,
     median:count?(scores[Math.floor((count-1)/2)]+scores[Math.floor(count/2)])/2:null
   };
 }
@@ -175,6 +176,10 @@ function standings(key){
   const gameHeaders=key==='ranked'?['Player','Earlier game','This game','Tiles placed','Backup plays']:
     key==='open'?['Rank',...gameColumns]:gameColumns;
   const columns=[...gameHeaders,'Total','Average','Median'];
+  if(key==='everyone'){
+    columns.push('Std. dev.');
+    table.classList.add('with-deviation');
+  }
   columns.forEach(v=>head.append(el('th',v,v==='Player'?'player-column':undefined)));
   table.append(head);
   const {peers,greedy}=comparisonPlayers(key);
@@ -207,6 +212,7 @@ function standings(key){
     const member=peer.members?.[0];
     if(key==='ranked')tr.append(el('td',member?.placed??member?.visible_tiles??'—'),el('td',member?.backup_plays??'—'));
     tr.append(el('td',peer.points??'—'),el('td',peer.average==null?'—':Number(peer.average.toFixed(1))),el('td',peer.median??'—'));
+    if(key==='everyone')tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
     table.append(tr);
   }
   const hosted=peers.filter(p=>!p.local);
@@ -222,6 +228,7 @@ function standings(key){
   findings.append(report);
   const notes=[];
   notes.push(el('p',key==='ranked'?'Total, average and median use the single game in this experiment.':'Average and median use finished games only. Total appears when all five games have final scores.'));
+  if(key==='everyone')notes.push(el('p','Std. dev. measures the spread of a player’s finished scores in points. A smaller value means more consistent scores across these games. It appears after two finished games.'));
   if(key==='jev' && scored.length>0 && scored.length<5){
     findings.append(el('li','Jev has finished '+scored.length+' of the five games. “Original attempt stopped” means that game has no score from the corrected runner yet.'));
   }
