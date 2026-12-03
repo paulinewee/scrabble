@@ -4,7 +4,7 @@ Can a language model beat Greedy at solo Scrabble? Greedy always takes the move 
 
 I demoed Solo Scrabble at Trajectory RL Night in San Francisco on December 2, 2026.
 
-[Play a game](https://soloscrabble.vercel.app/#play) · [Watch a replay](https://soloscrabble.vercel.app/#boards) · [Compare the models](https://soloscrabble.vercel.app/#experiment=everyone&view=compare)
+[Check it out](https://soloscrabble.vercel.app/)
 
 ## What happened?
 
