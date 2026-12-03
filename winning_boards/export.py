@@ -16,6 +16,9 @@ def export(stage):
     if stage == "oneUpdate":
         rid = "evr_5f76468d950242a983435c080b5828cd"
         bid = "bm_113411639f92426e8917f30254f1137c"
+    elif stage == "game3Replay":
+        replay = json.loads((HERE / "game3_replay.json").read_bytes())
+        rid, bid = replay["id"], replay["spec"]
     else:
         rid = report[stage]["id"]
         bid = report["spec"]
@@ -52,6 +55,9 @@ def export(stage):
             bag=bag, turns=turns, summary=summary, notes={}, ending=ending))
         state = turns[-1]["after"] if turns else {}
         comparison = {}
+        if stage == "game3Replay":
+            assert bag == 3 and run.parent_checkpoint_id == report["training"]["checkpoint"]
+            comparison["retry_for"] = report["trained"]["id"]
         # This preview counts its last verified board. Keep the referee's native grade separate.
         if stage == "oneUpdate" and bag == 1 and ending == "TRUNCATION" and turns:
             comparison["score_at_cutoff"] = state["total"]
@@ -62,7 +68,7 @@ def export(stage):
             if len(turns) >= 20 and len(baseline) >= 20:
                 comparison.update(turn20_score=turns[19]["after"]["total"], turn20_original=baseline[19]["after"]["total"])
         return dict(**comparison, observed_at=datetime.now(timezone.utc).isoformat(), run_id=rid, trajectory_id=tid, spec=spec, name=run.display_name,
-            model=MODEL, variant=stage, bag=bag, created=run.created_at.isoformat(), limits=run.options.model_dump(exclude_none=True),
+            model=MODEL, variant="trained" if stage == "game3Replay" else stage, bag=bag, created=run.created_at.isoformat(), limits=run.options.model_dump(exclude_none=True),
             status=run.status, ending=ending, recorded=len(turns), points=component,
             visible_score=state.get("total"), visible_tiles=len(state.get("board", {})),
             placed=len(state.get("board", {})), end_condition=(summary or {}).get("end_condition"),
@@ -73,7 +79,7 @@ def export(stage):
     with ThreadPoolExecutor(max_workers=3) as pool:
         rows = sorted(pool.map(download, attempts), key=lambda r: r["bag"])
     bags = [r["bag"] for r in rows]
-    expected = [1] if stage == "oneUpdate" else list(range(1, len(TEST_SEEDS)+1))
+    expected = {"oneUpdate": [1], "game3Replay": [3]}.get(stage, list(range(1, len(TEST_SEEDS)+1)))
     assert len(set(bags)) == len(bags) and set(bags) <= set(expected)
     if run.status == "completed":
         assert bags == expected
@@ -84,7 +90,10 @@ if __name__ == "__main__":
     import sys
     path = HERE / "games.json"
     records = json.loads(path.read_bytes()) if path.exists() else []
-    for stage in sys.argv[1:] or ["base", "oneUpdate", "trained"]:
+    stages = ["base", "oneUpdate", "trained"]
+    if (HERE / "game3_replay.json").exists():
+        stages.append("game3Replay")
+    for stage in sys.argv[1:] or stages:
         fresh = export(stage)
         if fresh:
             ids = {r["trajectory_id"] for r in fresh}

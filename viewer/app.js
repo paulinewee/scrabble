@@ -124,8 +124,8 @@ function experimentKey(run){
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
 const multi = key => ['winningBoards','strategies','repeat','quackle','open','ranked','catalog','catalogDeepSeek','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
 const gameCount = key => key==='winningBoards'?3:key==='repeat'?10:key==='ranked'?1:5;
-const isRetry = run => run.spec.includes('-full-bag-retry-')||(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-') && run.spec.includes('-retry-'));
-const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
+const isRetry = run => !!run.retry_for||run.spec.includes('-full-bag-retry-')||(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-') && run.spec.includes('-retry-'));
+const replayBags = run => run.retry_for?[run.bag]:isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
 function runName(run){
 
   if(multi(experimentKey(run)))return shortModel(run);
@@ -177,8 +177,8 @@ async function readRun(run){
   return {turns,byBag,conversations:parts.flatMap(p=>p.conversations||[]),summary:run.points==null?null:{total:run.points,totals:Array.from({length:Math.max(...run.members.map(m=>m.bag))},(_,i)=>byBag[i+1]?.summary?.total??null)}};
 }
 function scorecard(peer){
-  if(!peer.members||!['strategies','open','everyone','jev','repeat'].includes(experimentKey(peer))||isRetry(peer))return peer;
-  const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model && strategyArm(r)===strategyArm(peer));
+  if(!peer.members||!['winningBoards','strategies','open','everyone','jev','repeat'].includes(experimentKey(peer))||isRetry(peer))return peer;
+  const retries=runs.filter(r=>isRetry(r)&&experimentKey(r)===experimentKey(peer)&&r.model===peer.model && (!r.retry_for||r.retry_for===peer.run_id) && strategyArm(r)===strategyArm(peer));
   if(!retries.length)return peer;
   const confirmed=retries.find(run=>run.run_id==='evr_586af6876a984b56b1399772b1dfe49e' &&
     run.members.length===5 && run.members.every(m=>m.ending==='ENV_DONE' && Number.isFinite(m.points)));
@@ -188,7 +188,7 @@ function scorecard(peer){
     const attempts=retries.flatMap(owner=>owner.members.filter(r=>r.bag===m.bag).map(r=>({...r,retry:true,owner})));
     return attempts.find(r=>r.ending==='ENV_DONE'&&Number.isFinite(r.points))||attempts[0]||m;
   });
-  const complete=members.length===5&&members.every(m=>m.ending==='ENV_DONE'&&m.points!=null);
+  const complete=members.length===gameCount(experimentKey(peer))&&members.every(m=>m.ending==='ENV_DONE'&&m.points!=null);
   return {...peer,members,points:complete?members.reduce((sum,m)=>sum+m.points,0):null};
 }
 function recordedScore(game){
@@ -271,7 +271,12 @@ function experimentFindings(key,peers){
       if(partial.length)findings.push('After six updates, '+partial.map(m=>'Game '+m.bag+' stood at '+m.visible_score+' points on turn '+m.recorded+' ('+m.original_at_turn+' for the original)').join(' and ')+'. Each pair compares the same turn on the same bag.');
     }
     const stopped=trained.find(m=>m.ending==='TRUNCATION');
-    if(stopped)findings.push('After six updates, Inkling scored '+stopped.visible_score+' points in Game '+stopped.bag+' before its next reply hit the token limit. That game has no final score, so we can’t compare three-game totals.');
+    const replay=trained.find(m=>m.retry_for);
+    if(replay && !stopped){
+      const line='I replayed Game 3 with four times the reply allowance after the first attempt stopped at 26 points.';
+      findings.push(line+(replay.ending==='ENV_DONE'?' Its final score counts toward the six-update total.':''));
+    }
+    if(stopped)findings.push((stopped.retry_for?'On the larger-budget replay, Inkling scored ':'After six updates, Inkling scored ')+stopped.visible_score+' points in Game '+stopped.bag+' before its next reply hit the token limit. That game has no final score, so we can’t compare three-game totals.');
     return findings;
   }
   if(key==='strategies'){
@@ -1105,7 +1110,7 @@ function openInspector(key,peer,game){
   const dlg=$('run-inspector'),body=$('inspector-body');
   text('inspector-title',shortModel(peer)+(game?' · Game '+game.bag:''));
   body.replaceChildren();
-  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model && (key!=='strategies'||strategyArm(r)===strategyArm(peer)));
+  const rows=game?[game]:experimentRecords(key).filter(r=>r.model===peer.model && (key!=='winningBoards'||r.variant===peer.variant) && (key!=='strategies'||strategyArm(r)===strategyArm(peer)));
   const addReplay=(owner,bag,label)=>{
     const button=el('button',label,'text-link');
     button.onclick=()=>{dlg.close();showView('results');select(runs.find(r=>r.run_id===owner.run_id)||owner,bag);$('active').scrollIntoView({block:'start'});};
@@ -1129,7 +1134,7 @@ function openInspector(key,peer,game){
       if(r.recorded)addReplay(r,r.bag,'Watch '+(r.bag?'game '+r.bag:'attempt'));
     }
     if(game && isRetry(peer)){
-      const original=experimentRecords(key).find(r=>!isRetry(r)&&r.model===peer.model&&r.bag===game.bag&&strategyArm(r)===strategyArm(peer));
+      const original=experimentRecords(key).find(r=>!isRetry(r)&&(!peer.retry_for||r.run_id===peer.retry_for)&&r.model===peer.model&&r.bag===game.bag&&strategyArm(r)===strategyArm(peer));
       if(original){
         body.append(el('h3','Original attempt'),el('p',endingText(original)));
         if(original.recorded)addReplay(original,original.bag,'Watch the original attempt');
