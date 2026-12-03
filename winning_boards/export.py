@@ -52,6 +52,9 @@ def export(stage):
             bag=bag, turns=turns, summary=summary, notes={}, ending=ending))
         state = turns[-1]["after"] if turns else {}
         comparison = {}
+        # This preview counts its last verified board. Keep the referee's native grade separate.
+        if stage == "oneUpdate" and bag == 1 and ending == "TRUNCATION" and turns:
+            comparison["score_at_cutoff"] = state["total"]
         if stage != "base" and bag in original:
             baseline = json.loads((ROOT / "results" / original[bag]["trajectory_id"] / "moves.json").read_bytes())["turns"]
             if 0 < len(turns) <= len(baseline):
