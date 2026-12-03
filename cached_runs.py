@@ -44,7 +44,7 @@ def finished_boards():
             continue
         path = ROOT/"results"/run["trajectory_id"]/"moves.json"
         for position in final_positions(path, path.stat().st_mtime_ns):
-            entries.append(dict(run=run["run_id"], model=run["model"], spec=run["spec"], **position))
+            entries.append(dict(run=run["run_id"], model=run["model"], spec=run["spec"], name=run.get("name"), **position))
     for mode, filename, spec in CONTROLS:
         control=ROOT/"results"/filename
         if not control.exists():continue

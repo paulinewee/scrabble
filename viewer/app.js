@@ -8,7 +8,7 @@ const el = (tag, text, cls) => {
   return node;
 };
 const text = (id, value) => { $(id).textContent = value; };
-const strategyLabels = {greedy:'Greedy', longest:'Longest word', combos:'Most words scored', seven:'Seven-letter word first', default:'Default'};
+const strategyLabels = {greedy:'Greedy', longest:'Longest word', combos:'Most words scored', seven:'Seven-letter word first', repeatDefault:'Default (repeat)', default:'Default'};
 const experiments = {
   strategies:{name:'Comparing Strategies',question:'Comparing Strategies',
     setup:['When I ran the models again, the names at the top kept shuffling around. But watching the replays, I started to wonder if different models were winning in similar ways. Maybe some of what looked like a model being especially good at Scrabble came down to a few strategies I could actually name.',
@@ -128,7 +128,7 @@ function runName(run){
 }
 const statusOf = run => run.members&&['completed','failed','cancelled'].includes(run.status)&&run.points==null?'finished, some games stopped early':run.ending==='TRUNCATION' ? 'stopped at the answer limit' : run.ending && run.ending!=='ENV_DONE' ? run.ending.toLowerCase() : run.status;
 const modelNames={'typesafe/jev-1.14':'Jev 1.14','thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/leave':'Leave value player','local/greedy':'Greedy player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
-const strategyArm = run => run.spec.split('full-bag-strategies-')[1]?.split('-')[0];
+const strategyArm = run => run.spec.includes('full-bag-strategies-') && run.name?.endsWith(' · repeat') ? 'repeatDefault' : run.spec.split('full-bag-strategies-')[1]?.split('-')[0];
 const shortModel = run => experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[strategyArm(run)] : modelNames[run.model]||(run.model || '').split('/').pop();
 const finalCache=new Map();
 async function readTrace(id){
@@ -244,11 +244,18 @@ function experimentFindings(key,peers){
         findings.push(shortModel(p)+' beat greedy on '+wins+' of five tile orders and scored '+num(Math.abs(diff))+' points '+(diff<0?'below':'above')+' greedy in total.');
       }
     }
-    const paired=Array.from({length:5},(_,i)=>i+1).filter(bag=>models.length===3&&models.every(p=>p.members.some(g=>g.bag===bag&&g.ending==='ENV_DONE')));
+    const original=models.filter(p=>strategyArm(p)!=='repeatDefault');
+    const repeat=models.find(p=>strategyArm(p)==='repeatDefault');
+    const base=original.find(p=>strategyArm(p)==='default');
+    if(repeat && base){
+      const finished=repeat.members.filter(g=>g.ending==='ENV_DONE');
+      const difference=finished.reduce((sum,g)=>sum+g.points-base.members.find(m=>m.bag===g.bag).points,0);
+      findings.push('Default (repeat) used the same instructions and tile orders as Default. '+finished.length+' of five repeat games finished.'+(finished.length?' Across those matched finishes the repeat scored '+(difference===0?'the same total':Math.abs(difference)+' points '+(difference>0?'more':'less'))+'.':''));
+    }
+    const paired=Array.from({length:5},(_,i)=>i+1).filter(bag=>original.length===3&&original.every(p=>p.members.some(g=>g.bag===bag&&g.ending==='ENV_DONE')));
     if(paired.length){
       const total=p=>p.members.filter(g=>paired.includes(g.bag)).reduce((n,g)=>n+g.points,0);
-      const base=models.find(p=>strategyArm(p)==='default');
-      const guided=models.filter(p=>p!==base);
+      const guided=original.filter(p=>p!==base);
       if(paired.length===5 && guided.every(p=>total(p)<total(base))){
         findings.push('The hints helped on individual tile orders. Across all five games, Inkling earned its highest total with the default instructions.');
       }
@@ -262,7 +269,7 @@ function experimentFindings(key,peers){
     }
     for(const [hint,metric,goal] of [['longest','length','play the longest word'],['combos','word_count','score the most words']]){
       const count=arm=>{
-        const player=models.find(p=>p.spec.endsWith('-'+arm));
+        const player=original.find(p=>strategyArm(p)===arm);
         const pairs=(player?.members||[]).map(g=>g.tradeoffs?.[metric]).filter(Boolean);
         if(!pairs.length)return null;
         return pairs.reduce(([hit,n],[h,k])=>[hit+h,n+k],[0,0]);
@@ -272,7 +279,7 @@ function experimentFindings(key,peers){
     }
     if(!models.length)return findings;
     if(games.some(g=>g.retry))findings.push('* Default Inkling made the same first five moves on both attempts and had 153 points. The original reply hit its length limit on turn six. On the retry, Inkling played all 22 turns and finished with 766. Select the starred score to see both attempts.');
-    return [...findings,scored.length+' of 15 Inkling games have final scores.'];
+    return [...findings,scored.length+' of '+(models.length*5)+' Inkling games have final scores.'];
   }
   if(key==='quackle' && greedy){
     const leave=peers.find(p=>p.model==='local/leave');
@@ -433,7 +440,8 @@ let seenStatus='', indexSignature='', timer=null, replayGame=null, followEnd=tru
 const hash = new URLSearchParams(location.hash.slice(1));
 let atPlay=location.hash==='#play';
 let atBoards=location.hash==='#boards';
-let atHome=!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
+let atTraining=location.hash==='#winning-boards';
+let atHome=!atTraining&&!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experiment');
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
@@ -796,6 +804,10 @@ function remember() {
 function side() {
   const groups=$('experiments');
   groups.replaceChildren();
+  const training=el('button','Training Inkling on winning boards');
+  training.setAttribute('aria-pressed',String(atTraining));
+  training.onclick=()=>{location.hash='winning-boards';};
+  groups.append(training);
   const archived=new Set(['originalDeepSeek','ranked','full','menu','free']);
   const present=new Set(runs.map(experimentKey));
   const keys=new Set(['strategies','repeat','everyone','quackle','jev','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
@@ -829,6 +841,7 @@ async function get(url) {
   return response.json();
 }
 async function select(run,game,turn,background=false) {
+  leaveTraining();
   atPlay=false;$('personal')?.setAttribute('hidden','');
   atBoards=false;$('boards').hidden=true;
   atHome=false;$('home').hidden=true;
@@ -1127,8 +1140,7 @@ function draw(previous=null) {
     methodParagraphs.push('The original run allowed 4,096 output tokens per reply and 32,000 per game. We repeated only interrupted games with 32,768 per reply and 200,000 per game.',
       'A token is a unit of text the model processes. The rules, opening tiles, and one-move reply format stayed the same.');
   }
-  methodParagraphs.push('In every experiment, the game uses an English word list called ENABLE to check spelling. Using all seven letters in one turn earns 50 extra points.',
-    'These are practice tests. We have not trained a model on the results yet.');
+  methodParagraphs.push('In every experiment, the game uses an English word list called ENABLE to check spelling. Using all seven letters in one turn earns 50 extra points.');
   $('method-body').replaceChildren(...methodParagraphs.map(paragraph=>el('p',paragraph)));
   const total=final?data.summary.total:null;
   const details=[multi(key)?'':runName(active),statusOf(active),total==null?'':total+' points'].filter(Boolean);
@@ -1272,7 +1284,7 @@ async function load(quiet=false) {
     runs=groupRuns(body.runs);
     $('sync').disabled=body.syncing;
     text('sync-status',body.error|| (body.syncing?'Syncing…':''));
-    if(atPlay){side();return;}
+    if(atPlay||atTraining){side();return;}
     if(atBoards){
       $('boards').hidden=false;$('home').hidden=true;$('content').hidden=true;$('empty').hidden=true;
       side();await drawGallery();return;
@@ -1295,6 +1307,7 @@ async function load(quiet=false) {
 }
 $('sync').onclick=async()=>{try{const r=await fetch('/api/sync',{method:'POST'});if(!r.ok)throw Error('Sync request failed');await load();}catch(err){text('sync-status',err.message);}};
 function showHome(){
+  leaveTraining();
   hideWordTip();
   atPlay=false;$('personal')?.setAttribute('hidden','');
   atBoards=false;$('boards').hidden=true;
@@ -1352,12 +1365,24 @@ function renderGallery(){
  }
 $('board-player').onchange=renderGallery;
 $('board-sort').onchange=renderGallery;
+function leaveTraining(){
+  atTraining=false;$('winning-boards').hidden=true;
+}
+function showTraining(){
+  ++generation;stopPlayback();stopCompareReplay();hideWordTip();
+  active=null;atTraining=true;atHome=false;atBoards=false;atPlay=false;
+  for(const id of ['home','boards','personal','content','empty'])$(id).hidden=true;
+  $('winning-boards').hidden=false;side();window.scrollTo(0,0);
+}
 function showPersonal(){
+  leaveTraining();
   ++generation;stopPlayback();hideWordTip();active=null;atHome=false;atBoards=false;atPlay=true;
   for(const id of ['home','boards','content','empty'])$(id).hidden=true;
   $('personal').hidden=false;side();window.scrollTo(0,0);openPersonalGame();
 }
 window.addEventListener('hashchange',()=>{
+  if(location.hash==='#winning-boards'){showTraining();return;}
+  leaveTraining();
   if(location.hash==='#play'){showPersonal();return;}
   atPlay=false;$('personal')?.setAttribute('hidden','');
   if(location.hash==='#boards'){
@@ -1607,5 +1632,6 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hideWordTip();});
 window.addEventListener('scroll',hideWordTip,{passive:true});
 window.addEventListener('resize',hideWordTip);
 
+if(atTraining)showTraining();
 if(atPlay)showPersonal();
 load();if(!staticSite)setInterval(()=>load(true),7000);
