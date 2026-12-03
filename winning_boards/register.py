@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from prepare import HERE, ROOT, TEST_SEEDS
-from pilot import AGENT, LINKS, connect
+from experiments.pilot import AGENT, LINKS, connect
 from trajectory import BenchmarkSpec, TaskSpec
 from trajectory.lib import DockerfileBuild, push
 

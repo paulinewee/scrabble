@@ -1,7 +1,7 @@
 """Play the two local reference players on the repeat tournament's tile orders."""
 import sys
 from quackle_study.prepare import read_table
-from library import ROOT,save
+from replays.library import ROOT,save
 from openplay import REPEAT_SEEDS
 from permissive import match
 

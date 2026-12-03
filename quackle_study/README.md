@@ -10,9 +10,9 @@ From the repository root, fetch the pinned [Quackle v1.0.1 TWL06 superleaves](ht
 
 ```sh
 set -o pipefail
-.venv/bin/python solo_scrabble/quackle_study/prepare.py /path/to/superleaves | node solo_scrabble/quackle_study/score.cjs > solo_scrabble/quackle_study/cases.json
-.venv/bin/python solo_scrabble/quackle_study/run.py
-.venv/bin/python solo_scrabble/quackle_study/report.py
+python3 quackle_study/prepare.py /path/to/superleaves | node quackle_study/score.cjs > quackle_study/cases.json
+python3 quackle_study/run.py
+python3 quackle_study/report.py
 ```
 
 The hosted harness sends a fresh single-completion request without tools on every task. Only the choice-specific public prompt is sent. All candidate grades and the 24 private draw outcomes stay outside the model conversation. No paid fallback or substitute policy supplies missing picks. The runner uses idempotency keys, validates the diagnostic score before the batch, and checks completed scores against both the hosted rewards and the local fixture.

@@ -1,5 +1,5 @@
 """Compute the unpaid, dictionary-wide one-move greedy comparator on the five matched bags."""
-from library import ROOT,save,load_words,Coach,Game
+from replays.library import ROOT,save,load_words,Coach,Game
 from openplay import SEEDS
 
 def main():
@@ -33,7 +33,7 @@ def main():
     scores=[b["summary"]["total"] for b in bags.values()]
     save(ROOT/"results"/"greedy-reference.json",dict(turns=turns,byBag=bags,summary=dict(total=sum(scores),totals=scores)))
 def menu_control():
-    from library import check_openplay
+    from replays.library import check_openplay
     from permissive import match
     turns=[]
     bags={}

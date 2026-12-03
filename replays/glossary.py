@@ -11,7 +11,7 @@ import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime,timezone
 from pathlib import Path
-from library import ROOT,save
+from replays.library import ROOT,save
 
 OUT=ROOT/"viewer"/"words.json"
 UA="SoloScrabbleResearch/1.0 (local word-game replay)"

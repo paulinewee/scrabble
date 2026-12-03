@@ -3,7 +3,7 @@ import sys
 import time
 from trajectory import BenchmarkSpec, TaskSpec, RateLimitError
 from trajectory.lib import DockerfileBuild,push
-from pilot import connect,LINKS,AGENT,ROOT
+from experiments.pilot import connect,LINKS,AGENT,ROOT
 sys.path.insert(0,str(ROOT/"runtime"))
 from openplay import SEEDS,MODELS,INPUT_LIMIT,OUTPUT_LIMIT,PER_CALL,RANKED_NAME,RANKED_LIMITS
 

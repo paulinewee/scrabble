@@ -8,7 +8,7 @@ from trajectory import BenchmarkSpec, Client, TaskSpec
 from trajectory.lib import DockerfileBuild, push
 from trajectory.lib.platform_links import PlatformLinks
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 AGENT = "agt_d9ecd8a42f4443f2be9c817912eba50a"
 NAME = "solo-scrabble-sequential-8turn-v1"
 MODEL = "Qwen/Qwen3.6-35B-A3B"

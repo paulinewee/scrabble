@@ -5,11 +5,16 @@
 """Replay a matched bag through Jev using one organization-scoped decision record per turn."""
 import json
 import re
+import sys
 from decimal import Decimal
 from pathlib import Path
-from jev_vs_greedy import MODEL, RETRY_LIMITS
-from pilot import AGENT, ROOT, connect
-from library import save, check_openplay
+# uv executes this standalone script with its pinned SDK.
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from experiments.jev_vs_greedy import MODEL, RETRY_LIMITS
+from experiments.pilot import AGENT, ROOT, connect
+from replays.library import save, check_openplay
 from permissive import BudgetStop, match
 
 def run_id(bag, repeat=False):

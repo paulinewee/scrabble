@@ -3,7 +3,7 @@ import time
 
 from trajectory import RateLimitError
 
-from retry_unfinished import ensure_ready, connect, LINKS
+from experiments.retry_unfinished import ensure_ready, connect, LINKS
 from openplay import MODELS
 from permissive import LIMITS, RETRY_LIMITS
 

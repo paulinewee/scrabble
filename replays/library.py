@@ -5,11 +5,11 @@ from concurrent.futures import ThreadPoolExecutor
 import tempfile
 from pathlib import Path
 from collections import Counter
-from review import payload, ROOT, connect, LINKS, Game, Coach, load_words, SEEDS as OLD, TURNS, reference
+from replays.review import payload, ROOT, connect, LINKS, Game, Coach, load_words, SEEDS as OLD, TURNS, reference
 from strategy import SEEDS, FRESH, menu, greedy, parse_pick
-from conversations import read_calls
-from cached_runs import read_index
-from pilot import AGENT
+from replays.conversations import read_calls
+from replays.cached_runs import read_index
+from experiments.pilot import AGENT
 
 INDEX = ROOT/"results"/"library.json"
 TERMINAL = {"completed","failed","cancelled"}

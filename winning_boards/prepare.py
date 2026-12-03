@@ -6,7 +6,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "runtime")]
-from cached_runs import read_index
+from replays.cached_runs import read_index
 from game import Game, load_words
 from openplay import SEEDS, REPEAT_SEEDS
 

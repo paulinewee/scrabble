@@ -3,7 +3,7 @@ import json
 import shutil
 from pathlib import Path
 
-from cached_runs import CONTROLS, ROOT, finished_boards, viewer_runs
+from replays.cached_runs import CONTROLS, ROOT, finished_boards, viewer_runs
 
 
 def build(destination):

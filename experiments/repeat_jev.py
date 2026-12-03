@@ -1,5 +1,5 @@
 from concurrent.futures import ThreadPoolExecutor
-from jev_turn_records import play,run_id,ROOT,connect
+from experiments.jev_turn_records import play,run_id,ROOT,connect
 
 def game(bag):
     path=ROOT/"results"/run_id(bag,True)

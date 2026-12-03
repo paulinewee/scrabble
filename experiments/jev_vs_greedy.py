@@ -2,10 +2,17 @@
 # requires-python = ">=3.11"
 # dependencies = ["trajectory-sdk==0.11.5"]
 # ///
-"""Run with uv run jev_vs_greedy.py to use the decision SDK in isolation."""
+"""Run with uv run experiments/jev_vs_greedy.py to use the decision SDK in isolation."""
+import sys
 from decimal import Decimal
-from catalog_comparison import BAGS
-from retry_unfinished import ensure_ready, connect, LINKS
+from pathlib import Path
+
+# uv executes this standalone script with its pinned SDK.
+if __name__ == "__main__" and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from experiments.catalog_comparison import BAGS
+from experiments.retry_unfinished import ensure_ready, connect, LINKS
 from permissive import RETRY_LIMITS
 
 NAME = "solo-scrabble-permissive-full-bag-jev-decision-v1"

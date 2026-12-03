@@ -9,8 +9,8 @@ from trajectory.lib import DockerfileBuild, push
 
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent))
-from pilot import AGENT, LINKS, connect
-from review import payload
+from experiments.pilot import AGENT, LINKS, connect
+from replays.review import payload
 from decision import ARMS, prompt, RULES, pick
 
 NAME="solo-word-strategy-quackle-v1"

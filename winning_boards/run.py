@@ -5,8 +5,8 @@ import time
 from register import register
 from prepare import HERE, TEST_SEEDS
 from experiment import grade, pick
-from pilot import AGENT, LINKS, connect
-from review import payload
+from experiments.pilot import AGENT, LINKS, connect
+from replays.review import payload
 
 MODEL = "thinkingmachines/Inkling-2-Small"
 STEPS = 6

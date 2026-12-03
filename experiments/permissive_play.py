@@ -1,7 +1,7 @@
 """Launch a one-game pilot, then the three five-game evaluations after pilot verification."""
 import sys
-from catalog_comparison import MODELS, BAGS
-from retry_unfinished import ensure_ready, connect, LINKS
+from experiments.catalog_comparison import MODELS, BAGS
+from experiments.retry_unfinished import ensure_ready, connect, LINKS
 from permissive import RETRY_LIMITS as LIMITS
 
 NAME = "solo-scrabble-permissive-full-bag-v3"

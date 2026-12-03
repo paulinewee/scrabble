@@ -1,5 +1,5 @@
 """Replay interrupted tournament games with an explicit single-digit reply rule."""
-from repeat_tournament import BAGS, NAME, LINKS, connect, ensure_ready, submit
+from experiments.repeat_tournament import BAGS, NAME, LINKS, connect, ensure_ready, submit
 from permissive import RETRY_LIMITS
 
 MODEL = "z-ai/glm-5.3"

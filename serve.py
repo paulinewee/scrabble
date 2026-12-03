@@ -5,7 +5,7 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
-from cached_runs import CONTROLS, ROOT, finished_boards, viewer_runs
+from replays.cached_runs import CONTROLS, ROOT, finished_boards, viewer_runs
 
 lock=threading.Lock()
 state={"syncing":False,"error":None}
@@ -67,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
             state.update(syncing=True,error=None)
             def work():
                 try:
-                    from library import sync
+                    from replays.library import sync
                     sync()
                 except Exception as exc: state["error"]="Sync failed ("+type(exc).__name__+"). Cached runs remain available."
                 finally:

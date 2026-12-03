@@ -7,8 +7,8 @@ from trajectory import BenchmarkSpec, TaskSpec
 from trajectory.lib import RuntimeRef, push
 
 from run import GAMES, MODEL, RESULTS, TEST_SEEDS
-from pilot import AGENT, LINKS, connect
-from library import save
+from experiments.pilot import AGENT, LINKS, connect
+from replays.library import save
 
 RECEIPT = Path(__file__).with_name("game3_replay.json")
 LIMITS = dict(GAMES, max_output_tokens_per_turn=131072, max_output_tokens_per_trajectory=512000,

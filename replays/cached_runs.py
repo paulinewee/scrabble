@@ -3,7 +3,7 @@ import json
 from functools import lru_cache
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 
 STRATEGIES = ("greedy", "longest", "combos", "seven")
 CONTROLS = (

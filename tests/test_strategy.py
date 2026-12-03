@@ -2,7 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
-sys.path.insert(0,str(Path(__file__).parent/"runtime"))
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"))
 from strategy import Coach, Game, greedy, load_words, menu, parse_pick, leave
 
 class Strategy(unittest.TestCase):

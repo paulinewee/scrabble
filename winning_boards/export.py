@@ -4,10 +4,10 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from prepare import HERE, ROOT, TEST_SEEDS
 from run import MODEL
-from pilot import LINKS, connect
-from library import check_openplay, save
-from review import payload
-from conversations import read_calls
+from experiments.pilot import LINKS, connect
+from replays.library import check_openplay, save
+from replays.review import payload
+from replays.conversations import read_calls
 
 
 def export(stage):

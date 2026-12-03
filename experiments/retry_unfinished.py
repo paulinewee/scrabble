@@ -1,5 +1,5 @@
 """Replay only the interrupted games from the original five-game comparison, once."""
-from tournament import AGENT, ROOT, LINKS, BenchmarkSpec, TaskSpec, DockerfileBuild, push, connect
+from experiments.tournament import AGENT, ROOT, LINKS, BenchmarkSpec, TaskSpec, DockerfileBuild, push, connect
 from openplay import RETRY_LIMITS
 import time
 
@@ -37,7 +37,7 @@ def ensure_ready(client, bags, name=None, description=None, command="python /app
     return bid
 
 def main():
-    from library import read_index
+    from replays.library import read_index
     client=connect()
     catalog={m.base_model_slug:m for m in client.evals.list_models().items}
     input_cap,output_cap,turn_cap=RETRY_LIMITS

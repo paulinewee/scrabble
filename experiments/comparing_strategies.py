@@ -1,8 +1,8 @@
 """Compare fixed move priorities and one-sentence prompt changes on five matched games."""
 import sys
-from repeat_tournament import BAGS, LINKS, connect, ensure_ready, submit
+from experiments.repeat_tournament import BAGS, LINKS, connect, ensure_ready, submit
 from permissive import RETRY_LIMITS, STRATEGY_HINTS, match
-from library import ROOT, save
+from replays.library import ROOT, save
 
 PREFIX = "solo-scrabble-permissive-full-bag-strategies-"
 MODEL = "thinkingmachines/Inkling-2-Mini"

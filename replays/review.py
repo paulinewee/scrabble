@@ -4,8 +4,8 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
-from pilot import connect, LINKS, ROOT
-from board_replay import write as write_board
+from experiments.pilot import connect, LINKS, ROOT
+from replays.board_replay import write as write_board
 sys.path.insert(0,str(ROOT/"runtime"))
 from harness import SEEDS,TURNS
 from game import Game,load_words
