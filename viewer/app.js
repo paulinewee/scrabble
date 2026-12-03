@@ -276,7 +276,15 @@ function experimentFindings(key,peers){
       const line='I replayed Game 3 with four times the reply allowance after the first attempt stopped at 26 points.';
       findings.push(line+(replay.ending==='ENV_DONE'?' Its final score counts toward the six-update total.':''));
     }
-    if(stopped)findings.push((stopped.retry_for?'On the larger-budget replay, Inkling scored ':'After six updates, Inkling scored ')+stopped.visible_score+' points in Game '+stopped.bag+' before its next reply hit the token limit. That game has no final score, so we can’t compare three-game totals.');
+    if(stopped){
+      const limit=stopped.limits?.max_output_tokens_per_turn;
+      const reply=stopped.usage?.finish;
+      if(stopped.retry_for && ['length','max_tokens'].includes(reply) && limit){
+        findings.push('Game '+stopped.bag+' stopped again at '+stopped.visible_score+' points. On turn '+(stopped.recorded+1)+', Inkling used all '+num(limit)+' output tokens without choosing a move. The referee could not award a final score.');
+      }else{
+        findings.push('Inkling scored '+stopped.visible_score+' points before Game '+stopped.bag+' stopped early. That leaves the three-game total open.');
+      }
+    }
     return findings;
   }
   if(key==='strategies'){
