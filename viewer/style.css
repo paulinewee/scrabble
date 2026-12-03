@@ -300,3 +300,7 @@ main,.replay-detail{min-width:0}
 .score-calculation p+p {margin-top:.15rem}
 
 #turns-table td.high-turn-score {background:#deeddd}
+
+#winning-boards {max-width:74ch}
+#winning-boards h2 {margin:1.5em 0 .35em}
+#winning-boards p {margin:.6em 0}

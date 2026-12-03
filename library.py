@@ -182,7 +182,8 @@ def sync_locked(prefix=None):
     settings_path=INDEX.with_name("run-settings.json")
     settings=json.loads(settings_path.read_bytes()) if prefix and settings_path.exists() else {}
     specs=[s for s in c.benchmarks.list(search=prefix or "scrabble",latest_only=False)
-           if s.agent_id==AGENT and s.name.lower().startswith(prefix or "solo-scrabble")]
+           if s.agent_id==AGENT and s.name.lower().startswith(prefix or "solo-scrabble")
+           and not s.name.startswith("solo-scrabble-winning-boards-")]
     from openplay import REPEAT_SEEDS
     def fetch(job):
         run,spec,t,base,bag=job

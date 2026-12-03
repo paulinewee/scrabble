@@ -25,6 +25,9 @@ def control_model(mode):
 def read_index():
     path = ROOT/"results"/"library.json"
     rows = json.loads(path.read_bytes()) if path.exists() else []
+    training_games = ROOT / "winning_boards" / "games.json"
+    if training_games.exists():
+        rows.extend(json.loads(training_games.read_bytes()))
     records = sorted((ROOT/"results").glob("jev-separate-decisions-game-[1-5]/record.json"))
     records += sorted((ROOT/"results").glob("repeat-jev-separate-decisions-game-*/record.json"))
     rows[:0] = [json.loads(record.read_bytes()) for record in records]
@@ -86,7 +89,7 @@ def viewer_runs():
     settings_file=ROOT/"results"/"run-settings.json"
     settings=json.loads(settings_file.read_bytes()) if settings_file.exists() else {}
     for run in runs:
-        run["limits"]=settings.get(run["run_id"],{})
+        run["limits"]=run.get("limits") or settings.get(run["run_id"],{})
         if run.get("trajectory_id"):
             folder = ROOT/"results"/run["trajectory_id"]
             moves, conversation = folder/"moves.json", folder/"conversation.json"

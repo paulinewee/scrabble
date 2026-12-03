@@ -1,0 +1,137 @@
+[
+  {
+    "series": "original",
+    "bag": 1,
+    "points": 810,
+    "model": "typesafe/jev-1.14",
+    "cases": 25,
+    "run": "jev-separate-decisions-game-1",
+    "trajectory": "jev-separate-decisions-game-1"
+  },
+  {
+    "series": "original",
+    "bag": 2,
+    "points": 809,
+    "model": "thinkingmachines/Inkling-2-Small",
+    "cases": 23,
+    "run": "evr_774e7690e8db4442aaf4db102a0b23ea",
+    "trajectory": "traj_91d0124e72334d879e9e8da5d75920bd"
+  },
+  {
+    "series": "original",
+    "bag": 3,
+    "points": 887,
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "cases": 25,
+    "run": "evr_6040ac0b4d3b438aa8597af10f0dffa7",
+    "trajectory": "traj_769cbe32a04e46abacf30098c64dca23"
+  },
+  {
+    "series": "original",
+    "bag": 4,
+    "points": 792,
+    "model": "openai/gpt-6.1-sol",
+    "cases": 22,
+    "run": "evr_2d5567ce6eb5496facca6610be348e1b",
+    "trajectory": "traj_4e0cb2a9fd84482c880304abba4e5b5f"
+  },
+  {
+    "series": "original",
+    "bag": 5,
+    "points": 869,
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "cases": 19,
+    "run": "evr_586af6876a984b56b1399772b1dfe49e",
+    "trajectory": "traj_c4d908de97c848cca98eb0b1ec7bd307"
+  },
+  {
+    "series": "repeat",
+    "bag": 1,
+    "points": 744,
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "cases": 25,
+    "run": "evr_793556a47f4d464a821e1d8ddd71fadf",
+    "trajectory": "traj_0729236e70bf4ec49f0d8280800d05d2"
+  },
+  {
+    "series": "repeat",
+    "bag": 2,
+    "points": 814,
+    "model": "moonshotai/kimi-k3",
+    "cases": 24,
+    "run": "evr_4fb969fe6fa24516baf43c95eaae8737",
+    "trajectory": "traj_98b22387c0e744dea22a29e2877ca7d5"
+  },
+  {
+    "series": "repeat",
+    "bag": 3,
+    "points": 781,
+    "model": "moonshotai/kimi-k3",
+    "cases": 25,
+    "run": "evr_4fb969fe6fa24516baf43c95eaae8737",
+    "trajectory": "traj_3381093e9e9b40edba60b221b8d7cd71"
+  },
+  {
+    "series": "repeat",
+    "bag": 4,
+    "points": 791,
+    "model": "anthropic/claude-opus-5.5",
+    "cases": 22,
+    "run": "evr_567b044e4b7a43f0a3febec7bc8bfb88",
+    "trajectory": "traj_66e3de030f5a468eb1a1d18a45123a5b"
+  },
+  {
+    "series": "repeat",
+    "bag": 5,
+    "points": 775,
+    "model": "moonshotai/kimi-k3",
+    "cases": 24,
+    "run": "evr_9932975005384695a6358146d17ca295",
+    "trajectory": "traj_9af99bc932ac4d609469ac6ada18d163"
+  },
+  {
+    "series": "repeat",
+    "bag": 6,
+    "points": 793,
+    "model": "anthropic/claude-opus-5.5",
+    "cases": 24,
+    "run": "evr_9033dbe46338457b919717e0948e21dc",
+    "trajectory": "traj_c0991bfc66684d58b80ec856dcb62659"
+  },
+  {
+    "series": "repeat",
+    "bag": 7,
+    "points": 774,
+    "model": "Qwen/Qwen3.6-35B-A3B",
+    "cases": 22,
+    "run": "evr_ede1fe06418d4216a39dbab287e24ac0",
+    "trajectory": "traj_8b6b5bc54a1a4e6eaaeddefa8a651a1b"
+  },
+  {
+    "series": "repeat",
+    "bag": 8,
+    "points": 783,
+    "model": "openai/gpt-6.1-sol",
+    "cases": 25,
+    "run": "evr_ab9684cd043e4d8b8eddf3362eeed0d5",
+    "trajectory": "traj_45ebc6af288d42aab116263e78b5adfa"
+  },
+  {
+    "series": "repeat",
+    "bag": 9,
+    "points": 863,
+    "model": "z-ai/glm-5.3",
+    "cases": 22,
+    "run": "evr_664a91054d1f4beeb9a1dc6a820ab813",
+    "trajectory": "traj_76bccc0f37cc4eea8b1567b8ca08596a"
+  },
+  {
+    "series": "repeat",
+    "bag": 10,
+    "points": 824,
+    "model": "typesafe/jev-1.14",
+    "cases": 25,
+    "run": "repeat-jev-decisions",
+    "trajectory": "repeat-jev-separate-decisions-game-10"
+  }
+]

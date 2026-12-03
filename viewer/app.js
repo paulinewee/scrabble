@@ -97,7 +97,13 @@ experiments.repeat={
     'The same ten models play again. Greedy and the leave value player also play all ten games. Compare players within each column. Game 1 here starts with different letters from Game 1 in the first experiment.'],
   method:[experiments.everyone.method[0], 'Opus and Qwen use the shorter reply format from their earlier completed games. Jev chooses through its numbered decision interface. A model that stops early gets a partial replay and no final score.']
 };
+experiments.winningBoards = {
+  name:'Training Inkling on winning boards', question:'Training Inkling on winning boards',
+  setup:[...document.querySelectorAll('#winning-boards > p:first-of-type, #winning-boards > .training-update')].map(p=>p.textContent),
+  method:[...document.querySelectorAll('#winning-boards .training-method')].map(p=>p.textContent)
+};
 function experimentKey(run){
+  if(run.spec.startsWith('solo-scrabble-winning-boards-'))return 'winningBoards';
   if(run.spec.includes("full-bag-strategies-"))return "strategies";
   if(run.spec.includes('permissive-full-bag-new-orders'))return 'repeat';
   if(run.model==='local/leave'||run.run_id==='local-menu-greedy-quackle')return 'quackle';
@@ -116,8 +122,8 @@ function experimentKey(run){
   return run.spec;
 }
 function experiment(run){return experiments[experimentKey(run)]||{name:run.name,question:run.name,setup:run.spec,method:['See the recorded turns for the rules and scoring used in this run.']};}
-const multi = key => ['strategies','repeat','quackle','open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
-const gameCount = key => key==='repeat'?10:key==='ranked'?1:5;
+const multi = key => ['winningBoards','strategies','repeat','quackle','open','ranked','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key);
+const gameCount = key => key==='winningBoards'?3:key==='repeat'?10:key==='ranked'?1:5;
 const isRetry = run => run.spec.includes('-full-bag-retry-')||(run.spec.startsWith('solo-scrabble-permissive-full-bag-jev-') && run.spec.includes('-retry-'));
 const replayBags = run => isRetry(run)?run.spec.split('-games-')[1].split('-').map(Number):Array.from({length:gameCount(experimentKey(run))},(_,i)=>i+1);
 function runName(run){
@@ -129,7 +135,7 @@ function runName(run){
 const statusOf = run => run.members&&['completed','failed','cancelled'].includes(run.status)&&run.points==null?'finished, some games stopped early':run.ending==='TRUNCATION' ? 'stopped at the answer limit' : run.ending && run.ending!=='ENV_DONE' ? run.ending.toLowerCase() : run.status;
 const modelNames={'typesafe/jev-1.14':'Jev 1.14','thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/leave':'Leave value player','local/greedy':'Greedy player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
 const strategyArm = run => run.spec.includes('full-bag-strategies-') && run.name?.endsWith(' · repeat') ? 'repeatDefault' : run.spec.split('full-bag-strategies-')[1]?.split('-')[0];
-const shortModel = run => experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[strategyArm(run)] : modelNames[run.model]||(run.model || '').split('/').pop();
+const shortModel = run => run.variant==='trained'?'Inkling 2 Small · trained':run.variant==='base'?'Inkling 2 Small · original':experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[strategyArm(run)] : modelNames[run.model]||(run.model || '').split('/').pop();
 const finalCache=new Map();
 async function readTrace(id){
   const [replay, conversation]=await Promise.all([get('/api/replay/'+id),get('/api/conversation/'+id)]);
@@ -233,6 +239,26 @@ function experimentFindings(key,peers){
   const leader=complete[0],runner=complete[1];
   const greedy=peers.find(p=>p.model==='local/greedy');
   const num=n=>n.toLocaleString('en-US');
+  if(key==='winningBoards'){
+    const original=peers.find(p=>p.variant==='base'), trained=peers.find(p=>p.variant==='trained');
+    if(!Number.isFinite(original?.points)||!Number.isFinite(trained?.points)){
+      if(!Number.isFinite(original?.points))return [scored.length+' of six games have verified final scores.'];
+      return [
+        'Original Inkling played all 100 tiles on each of the three bags and averaged '+original.average.toFixed(1)+' points. Its scores ranged from 672 to 763.',
+        'It earned a seven-tile bonus in Games 1 and 2. Game 3 was its lowest score. Its best turn there earned 40 points and it never collected the 50-point bonus.',
+        'The trained model’s scores are pending. These three games establish the starting point for the comparison.'
+      ];
+    }
+    const pairs=trained.members.map(t=>({bag:t.bag,delta:t.points-original.members.find(b=>b.bag===t.bag).points}));
+    const wins=pairs.filter(p=>p.delta>0).length, gap=trained.points-original.points;
+    const largest=pairs.reduce((a,b)=>Math.abs(a.delta)>=Math.abs(b.delta)?a:b);
+    const bingos=p=>p.members.reduce((n,g)=>n+g.bingos,0);
+    return [
+      'The trained model averaged '+trained.average.toFixed(1)+' points per game, compared with '+original.average.toFixed(1)+' for the original. It won '+wins+' of the three matched bags and finished '+Math.abs(gap)+' points '+(gap>=0?'ahead':'behind')+' overall.',
+      'Game '+largest.bag+' produced the biggest gap. The trained copy scored '+Math.abs(largest.delta)+' points '+(largest.delta>=0?'more':'fewer')+' than the original on that bag.',
+      'The trained model used all seven tiles in one turn '+bingos(trained)+' times across the three games. The original did it '+bingos(original)+' times. Each play earned a 50-point bonus.'
+    ];
+  }
   if(key==='strategies'){
     const baseline=peers.find(p=>p.model==='local/strategy-greedy');
     const findings=[];
@@ -362,7 +388,7 @@ function appendStandings(container,key,peers,title,findingsTitle='Findings'){
   const gameHeaders=key==='ranked'?['Player','Earlier game','This game','Tiles placed','Backup plays']:
     key==='open'?['Rank',...gameColumns]:gameColumns;
   const columns=[...gameHeaders,'Total','Average','Median'];
-  if(['strategies','repeat','everyone','quackle'].includes(key)){
+  if(['winningBoards','strategies','repeat','everyone','quackle'].includes(key)){
     columns.push('Std. dev.');
     table.classList.add('with-deviation');
   }
@@ -412,10 +438,11 @@ function appendStandings(container,key,peers,title,findingsTitle='Findings'){
     const member=peer.members?.[0];
     if(key==='ranked')tr.append(el('td',member?.placed??member?.visible_tiles??'—'),el('td',member?.backup_plays??'—'));
     tr.append(el('td',peer.points??'—'),el('td',peer.average==null?'—':Number(peer.average.toFixed(1))),el('td',peer.median??'—'));
-    if(['strategies','repeat','everyone','quackle'].includes(key))tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
+    if(['winningBoards','strategies','repeat','everyone','quackle'].includes(key))tr.append(el('td',peer.standardDeviation?.toFixed(1)??'—'));
     table.append(tr);
   }
   for(const scores of scoresByColumn.values()){
+    if(key==='winningBoards' && scores.length<2)continue;
     const highest=Math.max(...scores.map(score=>score.points));
     for(const {points,button} of scores){
       if(points!==highest)continue;
@@ -431,7 +458,7 @@ function appendStandings(container,key,peers,title,findingsTitle='Findings'){
   const summary=el('section',undefined,'findings');
   summary.append(el('h2',findingsTitle),findings);
   container.append(scroll);
-  if(scoresByColumn.size)container.append(el('p','A green background marks the highest finished score in each game.','score-key'));
+  if(scoresByColumn.size && (key!=='winningBoards'||peers.filter(p=>p.points!=null).length>1))container.append(el('p','A green background marks the highest finished score in each game.','score-key'));
   container.append(summary);
 }
 
@@ -445,7 +472,7 @@ let atHome=!atTraining&&!atPlay&&!atBoards&&!hash.has('run')&&!hash.has('experim
 function linkedView(params) {
   return params.get('view') || (params.has('turn') || params.has('game') ? 'results' : 'overview');
 }
-const compareExperiments=new Set(['strategies','repeat','quackle','everyone','permissive','catalog','open']);
+const compareExperiments=new Set(['winningBoards','strategies','repeat','quackle','everyone','permissive','catalog','open']);
 const viewNames=['overview','results','turns','highlights','compare','details'];
 let currentView='overview';
 function showView(view) {
@@ -805,14 +832,14 @@ function side() {
   const groups=$('experiments');
   groups.replaceChildren();
   const training=el('button','Training Inkling on winning boards');
-  training.setAttribute('aria-pressed',String(atTraining));
+  training.setAttribute('aria-pressed',String(atTraining||!!active&&experimentKey(active)==='winningBoards'));
   training.onclick=()=>{location.hash='winning-boards';};
   groups.append(training);
   const archived=new Set(['originalDeepSeek','ranked','full','menu','free']);
   const present=new Set(runs.map(experimentKey));
   const keys=new Set(['strategies','repeat','everyone','quackle','jev','permissive','catalog','open',...present].filter(key=>present.has(key)&&!archived.has(key)));
   for(const key of keys){
-    if(key==='jev'||key==='catalog')continue;
+    if(key==='jev'||key==='catalog'||key==='winningBoards')continue;
     const members=runs.filter(r=>experimentKey(r)===key);
     const btn=el('button',experiment(members[0]).name);
     btn.setAttribute('aria-pressed',String(active&&experimentKey(active)===key));
@@ -998,7 +1025,7 @@ function drawDetails(){
     panel.replaceChildren(el('h2','How the two players decide'),el('p',experiments.quackle.method[0]),el('p','Both players run locally and use zero model tokens. Each has its own copy of the same shuffled bag.'),archive);return;
   }
   const models=new Map();
-  for(const r of records){const id=key==='strategies'?strategyArm(r):r.model;if(!models.has(id))models.set(id,[]);models.get(id).push(r);}
+  for(const r of records){const id=key==='winningBoards'?r.variant:key==='strategies'?strategyArm(r):r.model;if(!models.has(id))models.set(id,[]);models.get(id).push(r);}
   const counted=records.filter(r=>Number.isFinite(r.usage?.input)&&Number.isFinite(r.usage?.output));
   const usage=measurements(counted);
   panel.replaceChildren(el('h2','Experiment totals'),
@@ -1008,6 +1035,17 @@ function drawDetails(){
       ['Total tokens recorded',counted.length?usage.input+usage.output:null],['Replies with reported usage',usage.replies]]),
     el('p','A token is a small piece of text. Input includes repeated board positions and instructions. Output includes any reasoning the provider counted.'));
   if(counted.length!==records.length)panel.append(el('p','Usage is available for '+counted.length+' of '+records.length+' recorded attempts. The totals include those attempts only.'));
+  if(key==='winningBoards'){
+    const record=records.find(r=>r.checkpoint)||records[0];
+    if(record){
+      panel.append(el('h3','Post-training'),facts([['Base model','Inkling 2 Small'],['Training pool','352 recorded decisions from 15 tile orders'],['Final checkpoint',record.checkpoint]]));
+      const link=el('a','Inspect the training run');link.href=record.training_url;panel.append(link);
+      if(record.comparison_url){
+        const scores=el('a','Follow the matched game evaluations');scores.href=record.comparison_url;
+        const line=el('p');line.append(scores);panel.append(line);
+      }
+    }
+  }
   panel.append(el('h3','Usage by model'));
   const scroll=el('div',undefined,'usage-scroll'),table=el('table'),head=el('tr');
   for(const h of ['Model','Recorded attempts','Replies','Input tokens','Output tokens','Total tokens'])head.append(el('th',h));
@@ -1120,7 +1158,7 @@ function draw(previous=null) {
   if(currentView==='compare')showView(compareExperiments.has(key)?'compare':'overview');
   standings(key);
   if(currentView==='details')drawDetails();
-  const n=final?.length||((['open','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
+  const n=key==='winningBoards'?gameCount(key):final?.length||((['open','catalog','extended','jev','outputBudget','everyone','permissive','originalDeepSeek'].includes(key))?5:full?1:key==='menu'?9:Math.max(3,group.size));
   text('title',exp.question);
   const description=$('description');
   description.replaceChildren(...[].concat(exp.setup).map(parts=>{
@@ -1284,7 +1322,8 @@ async function load(quiet=false) {
     runs=groupRuns(body.runs);
     $('sync').disabled=body.syncing;
     text('sync-status',body.error|| (body.syncing?'Syncing…':''));
-    if(atPlay||atTraining){side();return;}
+    if(atTraining){if(runs.some(r=>experimentKey(r)==='winningBoards'&&r.recorded))showTraining();else side();return;}
+    if(atPlay){side();return;}
     if(atBoards){
       $('boards').hidden=false;$('home').hidden=true;$('content').hidden=true;$('empty').hidden=true;
       side();await drawGallery();return;
@@ -1369,6 +1408,8 @@ function leaveTraining(){
   atTraining=false;$('winning-boards').hidden=true;
 }
 function showTraining(){
+  const player=runs.find(r=>experimentKey(r)==='winningBoards'&&r.recorded);
+  if(player){showView('overview');select(player);return;}
   ++generation;stopPlayback();stopCompareReplay();hideWordTip();
   active=null;atTraining=true;atHome=false;atBoards=false;atPlay=false;
   for(const id of ['home','boards','personal','content','empty'])$(id).hidden=true;
