@@ -1,8 +1,9 @@
-"""Verify whole-game scores and save the two matched evaluations in the standard replay format."""
+"""Verify whole-game scores and save matched evaluations, including unfinished games in the standard replay format."""
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from prepare import HERE, ROOT, TEST_SEEDS
-from run import GAMES, MODEL
+from run import MODEL
 from pilot import LINKS, connect
 from library import check_openplay, save
 from review import payload
@@ -12,12 +13,16 @@ from conversations import read_calls
 def export(stage):
     report = json.loads((HERE / "results.json").read_bytes())
     client = connect()
-    rid = report[stage]["id"]
+    if stage == "oneUpdate":
+        rid = "evr_5f76468d950242a983435c080b5828cd"
+        bid = "bm_113411639f92426e8917f30254f1137c"
+    else:
+        rid = report[stage]["id"]
+        bid = report["spec"]
     run = client.evals.runs.retrieve(rid)
-    if run.status != "completed":
-        return []
-    spec = client.benchmarks.retrieve(report["spec"]).name
-    tasks = {t.task_id: t for t in client.benchmarks.tasks.list(report["spec"]) if t.split == "test"}
+    spec = client.benchmarks.retrieve(bid).name
+    tasks = {t.task_id: t for t in client.benchmarks.tasks.list(bid) if t.split == "test"}
+    original = {r["bag"]: r for r in json.loads((HERE / "games.json").read_bytes()) if r["variant"] == "base"} if (HERE / "games.json").exists() else {}
     def download(t):
         bag = 1 + TEST_SEEDS.index(int(tasks[t.task_id].env_vars["SEED"]))
         tid = t.trajectory_id
@@ -34,29 +39,41 @@ def export(stage):
                 summary = payload(ev.event, "end_condition").copy()
                 summary["bag"] = bag
         turns.sort(key=lambda row: row["turn"])
-        if t.termination_reason == "ENV_DONE":
+        ending = native.termination_reason
+        if ending == "ENV_DONE":
             assert summary and summary["total"] == component
         else:
             assert component is None
         check_openplay(turns, summary, bag, TEST_SEEDS)
         link = LINKS.evaluation(rid, trajectory_id=tid)
         conversation = read_calls(client, tid, bag)
-        save(folder / "conversation.json", dict(conversation, finished=True))
+        save(folder / "conversation.json", dict(conversation, finished=bool(ending)))
         save(folder / "moves.json", dict(run_id=rid, trajectory_id=tid, link=link,
-            bag=bag, turns=turns, summary=summary, notes={}, ending=t.termination_reason))
+            bag=bag, turns=turns, summary=summary, notes={}, ending=ending))
         state = turns[-1]["after"] if turns else {}
-        return dict(run_id=rid, trajectory_id=tid, spec=spec, name=run.display_name,
-            model=MODEL, variant=stage, bag=bag, created=run.created_at.isoformat(), limits=GAMES,
-            status=run.status, ending=t.termination_reason, recorded=len(turns), points=component,
+        comparison = {}
+        if stage != "base" and bag in original:
+            baseline = json.loads((ROOT / "results" / original[bag]["trajectory_id"] / "moves.json").read_bytes())["turns"]
+            if 0 < len(turns) <= len(baseline):
+                comparison["original_at_turn"] = baseline[len(turns)-1]["after"]["total"]
+            if len(turns) >= 20 and len(baseline) >= 20:
+                comparison.update(turn20_score=turns[19]["after"]["total"], turn20_original=baseline[19]["after"]["total"])
+        return dict(**comparison, observed_at=datetime.now(timezone.utc).isoformat(), run_id=rid, trajectory_id=tid, spec=spec, name=run.display_name,
+            model=MODEL, variant=stage, bag=bag, created=run.created_at.isoformat(), limits=run.options.model_dump(exclude_none=True),
+            status=run.status, ending=ending, recorded=len(turns), points=component,
             visible_score=state.get("total"), visible_tiles=len(state.get("board", {})),
             placed=len(state.get("board", {})), end_condition=(summary or {}).get("end_condition"),
             bingos=sum(bool(r["outcome"].get("bingo")) for r in turns),
-            training_url=report["training"]["url"], checkpoint=report["training"].get("checkpoint"),
+            training_url=report["training"]["url"], checkpoint=run.parent_checkpoint_id,
             comparison_url=report.get("comparison"))
     attempts = list(client.trajectories.list(eval_run_id=rid))
     with ThreadPoolExecutor(max_workers=3) as pool:
         rows = sorted(pool.map(download, attempts), key=lambda r: r["bag"])
-    assert [r["bag"] for r in rows] == list(range(1, len(TEST_SEEDS)+1))
+    bags = [r["bag"] for r in rows]
+    expected = [1] if stage == "oneUpdate" else list(range(1, len(TEST_SEEDS)+1))
+    assert len(set(bags)) == len(bags) and set(bags) <= set(expected)
+    if run.status == "completed":
+        assert bags == expected
     return rows
 
 
@@ -64,9 +81,10 @@ if __name__ == "__main__":
     import sys
     path = HERE / "games.json"
     records = json.loads(path.read_bytes()) if path.exists() else []
-    for stage in sys.argv[1:] or ["base", "trained"]:
+    for stage in sys.argv[1:] or ["base", "oneUpdate", "trained"]:
         fresh = export(stage)
         if fresh:
-            records = [r for r in records if r["variant"] != stage] + fresh
+            ids = {r["trajectory_id"] for r in fresh}
+            records = [r for r in records if r["trajectory_id"] not in ids] + fresh
             save(path, records)
             print(stage, [(r["bag"], r["points"], r["bingos"]) for r in fresh], flush=True)

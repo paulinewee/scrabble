@@ -135,7 +135,7 @@ function runName(run){
 const statusOf = run => run.members&&['completed','failed','cancelled'].includes(run.status)&&run.points==null?'finished, some games stopped early':run.ending==='TRUNCATION' ? 'stopped at the answer limit' : run.ending && run.ending!=='ENV_DONE' ? run.ending.toLowerCase() : run.status;
 const modelNames={'typesafe/jev-1.14':'Jev 1.14','thinkingmachines/Inkling-2-Small':'Inkling 2 Small','thinkingmachines/Inkling-2-Mini':'Inkling 2 Mini','deepseek-ai/DeepSeek-V4.1-Flash':'DeepSeek V4.1 Flash','local/leave':'Leave value player','local/greedy':'Greedy player','openai/gpt-6-astra':'GPT-6 Astra','openai/gpt-6.1-sol':'GPT-6.1 Sol','anthropic/claude-opus-5.5':'Claude Opus 5.5','google/gemini-3.1-pro-preview':'Gemini 3.1 Pro','moonshotai/kimi-k3':'Kimi K3','z-ai/glm-5.3':'GLM 5.3','Qwen/Qwen3.6-35B-A3B':'Qwen 3.6 35B'};
 const strategyArm = run => run.spec.includes('full-bag-strategies-') && run.name?.endsWith(' · repeat') ? 'repeatDefault' : run.spec.split('full-bag-strategies-')[1]?.split('-')[0];
-const shortModel = run => run.variant==='trained'?'Inkling 2 Small · trained':run.variant==='base'?'Inkling 2 Small · original':experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[strategyArm(run)] : modelNames[run.model]||(run.model || '').split('/').pop();
+const shortModel = run => run.variant==='oneUpdate'?'Inkling 2 Small · after 1 update':run.variant==='trained'?'Inkling 2 Small · after 6 updates':run.variant==='base'?'Inkling 2 Small · original':experimentKey(run)==='strategies' ? ((run.model||'').startsWith('local/')?'':'Inkling 2 Mini · ')+strategyLabels[strategyArm(run)] : modelNames[run.model]||(run.model || '').split('/').pop();
 const finalCache=new Map();
 async function readTrace(id){
   const [replay, conversation]=await Promise.all([get('/api/replay/'+id),get('/api/conversation/'+id)]);
@@ -240,24 +240,34 @@ function experimentFindings(key,peers){
   const greedy=peers.find(p=>p.model==='local/greedy');
   const num=n=>n.toLocaleString('en-US');
   if(key==='winningBoards'){
-    const original=peers.find(p=>p.variant==='base'), trained=peers.find(p=>p.variant==='trained');
-    if(!Number.isFinite(original?.points)||!Number.isFinite(trained?.points)){
-      if(!Number.isFinite(original?.points))return [scored.length+' of six games have verified final scores.'];
-      return [
-        'Original Inkling played all 100 tiles on each of the three bags and averaged '+original.average.toFixed(1)+' points. Its scores ranged from 672 to 763.',
-        'It earned a seven-tile bonus in Games 1 and 2. Game 3 was its lowest score. Its best turn there earned 40 points and it never collected the 50-point bonus.',
-        'The trained model’s scores are pending. These three games establish the starting point for the comparison.'
-      ];
+    const original=peers.find(p=>p.variant==='base');
+    const first=peers.find(p=>p.variant==='oneUpdate')?.members?.find(m=>m.bag===1);
+    const trained=peers.find(p=>p.variant==='trained')?.members||[];
+    const findings=[];
+    if(original?.points!=null)findings.push('Before training, Inkling used all 100 tiles on all three bags. It scored '+original.members.map(m=>m.points).join(', ').replace(/, ([^,]*)$/,' and $1')+' points, averaging '+original.average.toFixed(1)+'.');
+    if(first?.turn20_score!=null){
+      let line='After one training update, Inkling led the original '+first.turn20_score+' to '+first.turn20_original+' at turn 20 of Game 1.';
+      const base=original?.members.find(m=>m.bag===1);
+      if(first.ending==='ENV_DONE'&&base){
+        const diff=first.points-base.points;
+        line+=' It finished with '+first.points+' points, '+(diff===0?'tying the original.':Math.abs(diff)+' '+(diff>0?'ahead of':'behind')+' the original.');
+      }else if(first.recorded>20 && first.original_at_turn!=null){
+        line+=' By turn '+first.recorded+' the score was '+first.visible_score+' to '+first.original_at_turn+'.';
+      }
+      findings.push(line);
     }
-    const pairs=trained.members.map(t=>({bag:t.bag,delta:t.points-original.members.find(b=>b.bag===t.bag).points}));
-    const wins=pairs.filter(p=>p.delta>0).length, gap=trained.points-original.points;
-    const largest=pairs.reduce((a,b)=>Math.abs(a.delta)>=Math.abs(b.delta)?a:b);
-    const bingos=p=>p.members.reduce((n,g)=>n+g.bingos,0);
-    return [
-      'The trained model averaged '+trained.average.toFixed(1)+' points per game, compared with '+original.average.toFixed(1)+' for the original. It won '+wins+' of the three matched bags and finished '+Math.abs(gap)+' points '+(gap>=0?'ahead':'behind')+' overall.',
-      'Game '+largest.bag+' produced the biggest gap. The trained copy scored '+Math.abs(largest.delta)+' points '+(largest.delta>=0?'more':'fewer')+' than the original on that bag.',
-      'The trained model used all seven tiles in one turn '+bingos(trained)+' times across the three games. The original did it '+bingos(original)+' times. Each play earned a 50-point bonus.'
-    ];
+    const paired=trained.filter(m=>m.recorded && m.ending==='ENV_DONE' && original?.members.some(o=>o.bag===m.bag));
+    if(paired.length){
+      const pairs=paired.map(m=>'Game '+m.bag+' ('+m.points+' to '+original.members.find(o=>o.bag===m.bag).points+')');
+      findings.push('After six updates, Inkling finished '+pairs.join(' and ')+'. The first score in each pair is the trained model’s.');
+    }
+    if(!paired.length){
+      const partial=trained.filter(m=>!m.ending && m.original_at_turn!=null);
+      if(partial.length)findings.push('After six updates, '+partial.map(m=>'Game '+m.bag+' stood at '+m.visible_score+' points on turn '+m.recorded+' ('+m.original_at_turn+' for the original)').join(' and ')+'. Each pair compares the same turn on the same bag.');
+    }
+    const stopped=trained.find(m=>m.ending==='TRUNCATION');
+    if(stopped)findings.push('After six updates, Inkling scored '+stopped.visible_score+' points in Game '+stopped.bag+' before its next reply hit the token limit. That game has no final score, so we can’t compare three-game totals.');
+    return findings;
   }
   if(key==='strategies'){
     const baseline=peers.find(p=>p.model==='local/strategy-greedy');
@@ -429,7 +439,11 @@ function appendStandings(container,key,peers,title,findingsTitle='Findings'){
     }
     for(let i=1;i<=gameCount(key);i++){
       const m=(peer.members||peer.games||[]).find(m=>m.bag===i),td=el('td');
-      const caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
+      let caption=m?.ending==='ENV_DONE'&&m.points!=null?m.points:m?.ending?'Stopped early':m?.recorded?(staticSite?'Saved · ':'Live · ')+m.recorded+(m.recorded===1?' turn':' turns'):'—';
+      if(key==='winningBoards'){
+        if(!m && peer.variant==='oneUpdate' && i>1)caption='Not scheduled';
+        else if(m && m.ending!=='ENV_DONE' && m.recorded)caption=m.visible_score+' at turn '+m.recorded+(m.ending?' · stopped':'');
+      }
       const b=el('button',String(caption)+(['repeat','strategies'].includes(key)&&m?.retry?'*':''));b.disabled=!m;
       b.setAttribute('aria-label',shortModel(peer)+', bag '+i+', '+caption);
       recordScore(i,m,b);
@@ -458,7 +472,12 @@ function appendStandings(container,key,peers,title,findingsTitle='Findings'){
   const summary=el('section',undefined,'findings');
   summary.append(el('h2',findingsTitle),findings);
   container.append(scroll);
-  if(scoresByColumn.size && (key!=='winningBoards'||peers.filter(p=>p.points!=null).length>1))container.append(el('p','A green background marks the highest finished score in each game.','score-key'));
+  if(key==='winningBoards'){
+    const saved=peers.flatMap(p=>p.members||[]).map(m=>m.observed_at).filter(Boolean).sort().pop();
+    const stamp=saved?new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(saved)):null;
+    container.append(el('p',(stamp?'Scores as of '+stamp+'. ':'')+'Averages use finished games. A total requires all three.','score-key'));
+  }
+  if(scoresByColumn.size && (key!=='winningBoards'||[...scoresByColumn.values()].some(scores=>scores.length>1)))container.append(el('p','A green background marks the highest finished score in each game.','score-key'));
   container.append(summary);
 }
 
@@ -1029,14 +1048,14 @@ function drawDetails(){
   const counted=records.filter(r=>Number.isFinite(r.usage?.input)&&Number.isFinite(r.usage?.output));
   const usage=measurements(counted);
   panel.replaceChildren(el('h2','Experiment totals'),
-    el('p',(key==='strategies'?'One model played under three instructions. Four fixed rules ran locally.':models.size+' '+(models.size===1?'model':'models')+' took part.')+' These totals include completed games and interrupted attempts.'+
+    el('p',(key==='winningBoards'?'These games compare the same Inkling model at three stages of training.':key==='strategies'?'One model played under three instructions. Four fixed rules ran locally.':models.size+' '+(models.size===1?'model':'models')+' took part.')+' These totals include completed games and interrupted attempts.'+
       (records.some(isRetry)?' They include both original attempts and retries.':'')),
     facts([['Input tokens recorded',usage.input],['Output tokens recorded',usage.output],
       ['Total tokens recorded',counted.length?usage.input+usage.output:null],['Replies with reported usage',usage.replies]]),
     el('p','A token is a small piece of text. Input includes repeated board positions and instructions. Output includes any reasoning the provider counted.'));
   if(counted.length!==records.length)panel.append(el('p','Usage is available for '+counted.length+' of '+records.length+' recorded attempts. The totals include those attempts only.'));
   if(key==='winningBoards'){
-    const record=records.find(r=>r.checkpoint)||records[0];
+    const record=records.find(r=>r.variant==='trained')||records[0];
     if(record){
       panel.append(el('h3','Post-training'),facts([['Base model','Inkling 2 Small'],['Training pool','352 recorded decisions from 15 tile orders'],['Final checkpoint',record.checkpoint]]));
       const link=el('a','Inspect the training run');link.href=record.training_url;panel.append(link);
