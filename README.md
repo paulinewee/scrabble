@@ -1,4 +1,4 @@
-# Solo Scrabble
+# how well do models do on scrabble?
 
 Can a language model beat Greedy at solo Scrabble? Greedy always takes the move worth the most points right now. I gave each player the same bags of letters and saved every turn so you can watch their boards diverge.
 
